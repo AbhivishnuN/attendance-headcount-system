@@ -18,7 +18,7 @@ import ThemeToggle from '../components/ThemeToggle'
 
 export default function Login() {
   const [activeRole, setActiveRole] = useState('teacher') // 'teacher' | 'student'
-  const [username, setUsername] = useState('tch-001')
+  const [username, setUsername] = useState('vv34')
   const [password, setPassword] = useState('Teacher@123')
   const [showPassword, setShowPassword] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
@@ -31,11 +31,11 @@ export default function Login() {
     setActiveRole(role)
     setErrorMsg('')
     if (role === 'teacher') {
-      setUsername('tch-001')
+      setUsername('vv34')
       setPassword('Teacher@123')
     } else {
-      setUsername('21cs001')
-      setPassword('Student@123')
+      setUsername('vvce25cse0354@vvce.ac.in')
+      setPassword('student')
     }
   }
 
@@ -43,15 +43,36 @@ export default function Login() {
     e.preventDefault()
     setErrorMsg('')
 
-    if (!username.trim() || !password.trim()) {
-      setErrorMsg('Please enter both your identifier and password.')
+    const val = username.trim()
+    if (!val || !password.trim()) {
+      setErrorMsg(
+        activeRole === 'teacher'
+          ? 'Please enter your Teacher Employee ID and password.'
+          : 'Please enter your Student Email and password.'
+      )
       return
+    }
+
+    // Role-specific client-side regex validations
+    if (activeRole === 'teacher') {
+      const teacherRegex = /^vv\d{2,4}$/i
+      if (!teacherRegex.test(val)) {
+        setErrorMsg('Please enter a valid Teacher Employee ID (e.g., vv34).')
+        return
+      }
+    } else {
+      const studentEmailRegex = /^vvce\d{2}[a-z]{2,5}\d{3,4}@vvce\.ac\.in$/i
+      if (!studentEmailRegex.test(val)) {
+        setErrorMsg('Please use your official @vvce.ac.in student email.')
+        return
+      }
     }
 
     setLoading(true)
     try {
-      const data = await login(username.trim(), password)
-      if (data.role === 'teacher' || data.role === 'admin') {
+      const data = await login(val, password, activeRole)
+      // Redirect strictly based on determined role
+      if (data.role === 'teacher') {
         navigate('/teacher', { replace: true })
       } else {
         navigate('/student', { replace: true })
@@ -274,10 +295,10 @@ export default function Login() {
             </div>
             <div>
               <div style={{ fontWeight: 600, fontSize: '0.925rem' }}>
-                Audit Protected & Anti-Proxy Guard
+                Supabase Auth & Anti-Proxy Guard
               </div>
               <div style={{ fontSize: '0.8rem', color: '#94a3b8' }}>
-                Objective discrepancy detection with teacher review and non-destructive logs.
+                Strict role separation for VVCE faculty and student accounts.
               </div>
             </div>
           </div>
@@ -304,7 +325,7 @@ export default function Login() {
               boxShadow: '0 0 10px #10b981',
             }}
           />
-          <span>FastAPI Backend Live & Database Connected</span>
+          <span>Supabase Authentication Active & Database Connected</span>
         </div>
       </div>
 
@@ -421,7 +442,12 @@ export default function Login() {
             <div style={{ display: 'flex', gap: '0.375rem' }}>
               <button
                 type="button"
-                onClick={() => handleRoleToggle('teacher')}
+                onClick={() => {
+                  setActiveRole('teacher')
+                  setUsername('vv34')
+                  setPassword('Teacher@123')
+                  setErrorMsg('')
+                }}
                 style={{
                   background: activeRole === 'teacher' ? 'var(--primary-100)' : 'var(--bg-card)',
                   color: activeRole === 'teacher' ? 'var(--primary-600)' : 'var(--text-primary)',
@@ -432,11 +458,16 @@ export default function Login() {
                   border: '1px solid var(--border-default)',
                 }}
               >
-                Teacher (tch-001)
+                Teacher (vv34)
               </button>
               <button
                 type="button"
-                onClick={() => handleRoleToggle('student')}
+                onClick={() => {
+                  setActiveRole('student')
+                  setUsername('vvce25cse0354@vvce.ac.in')
+                  setPassword('student')
+                  setErrorMsg('')
+                }}
                 style={{
                   background: activeRole === 'student' ? 'var(--primary-100)' : 'var(--bg-card)',
                   color: activeRole === 'student' ? 'var(--primary-600)' : 'var(--text-primary)',
@@ -447,7 +478,7 @@ export default function Login() {
                   border: '1px solid var(--border-default)',
                 }}
               >
-                Student (21cs001)
+                Student (vvce25cse0354)
               </button>
             </div>
           </div>
@@ -477,17 +508,24 @@ export default function Login() {
           <form onSubmit={handleSubmit}>
             <div className="form-group">
               <label className="form-label">
-                {activeRole === 'teacher' ? 'Teacher Employee ID' : 'Student Roll Number'}
+                {activeRole === 'teacher' ? 'Teacher Employee ID' : 'Student Email'}
               </label>
               <input
-                type="text"
+                type={activeRole === 'teacher' ? 'text' : 'email'}
                 className="form-input"
-                placeholder={activeRole === 'teacher' ? 'e.g. tch-001' : 'e.g. 21cs001'}
+                placeholder={
+                  activeRole === 'teacher' ? 'e.g., vv34' : 'e.g., vvce25cse0354@vvce.ac.in'
+                }
                 value={username}
                 onChange={e => setUsername(e.target.value)}
-                autoComplete="username"
+                autoComplete={activeRole === 'teacher' ? 'username' : 'email'}
                 required
               />
+              <span style={{ fontSize: '0.725rem', color: 'var(--text-muted)', marginTop: '0.25rem', display: 'block' }}>
+                {activeRole === 'teacher'
+                  ? 'Format: vv followed by 2 to 4 digits (e.g., vv34)'
+                  : 'Must be your official college @vvce.ac.in email'}
+              </span>
             </div>
 
             <div className="form-group">
@@ -496,7 +534,7 @@ export default function Login() {
                 <input
                   type={showPassword ? 'text' : 'password'}
                   className="form-input"
-                  placeholder="Enter your password"
+                  placeholder={activeRole === 'student' ? 'Default: student' : 'Enter your password'}
                   value={password}
                   onChange={e => setPassword(e.target.value)}
                   autoComplete="current-password"
@@ -533,7 +571,7 @@ export default function Login() {
               }}
             >
               {loading ? (
-                <span>Authenticating with Backend...</span>
+                <span>Authenticating with Supabase...</span>
               ) : (
                 <>
                   <span>Sign In as {activeRole === 'teacher' ? 'Faculty' : 'Student'}</span>
@@ -551,7 +589,7 @@ export default function Login() {
               color: 'var(--text-muted)',
             }}
           >
-            Connected to <strong>FastAPI Backend</strong> &bull; SQLite Production Database
+            Secured by <strong>Supabase Auth</strong> &bull; Strict Role Separation
           </div>
         </div>
       </div>

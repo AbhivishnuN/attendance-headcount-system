@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react'
-import { LogOut, User, Bell, Clock } from 'lucide-react'
+import { LogOut, User, Bell, Clock, KeyRound } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import ThemeToggle from './ThemeToggle'
+import ChangePasswordModal from './ChangePasswordModal'
 
 export default function Header({ title = 'Dashboard' }) {
   const { user, logout } = useAuth()
   const [timeStr, setTimeStr] = useState('')
+  const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false)
 
   useEffect(() => {
     const updateTime = () => {
@@ -112,6 +114,19 @@ export default function Header({ title = 'Dashboard' }) {
           </div>
         )}
 
+        {/* Change Password Button */}
+        {user && (
+          <button
+            onClick={() => setIsPasswordModalOpen(true)}
+            className="btn btn-secondary"
+            style={{ padding: '0.5rem 0.75rem', fontSize: '0.825rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}
+            title="Change your account password"
+          >
+            <KeyRound size={15} style={{ color: 'var(--primary-600)' }} />
+            <span>Password</span>
+          </button>
+        )}
+
         {/* Logout Button */}
         <button
           onClick={logout}
@@ -123,6 +138,12 @@ export default function Header({ title = 'Dashboard' }) {
           <span>Logout</span>
         </button>
       </div>
+
+      {/* Change Password Modal */}
+      <ChangePasswordModal
+        isOpen={isPasswordModalOpen}
+        onClose={() => setIsPasswordModalOpen(false)}
+      />
     </header>
   )
 }

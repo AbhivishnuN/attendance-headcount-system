@@ -16,6 +16,7 @@ import {
   IdCard,
   GraduationCap,
   Building,
+  KeyRound,
 } from 'lucide-react'
 import Header from '../components/Header'
 import Sidebar from '../components/Sidebar'
@@ -26,6 +27,7 @@ import SearchFilterBar from '../components/SearchFilterBar'
 import Toast from '../components/Toast'
 import Loading from '../components/Loading'
 import EmptyState from '../components/EmptyState'
+import ChangePasswordModal from '../components/ChangePasswordModal'
 import { studentApi } from '../services/api'
 import { useAuth } from '../context/AuthContext'
 
@@ -33,6 +35,7 @@ export default function StudentDashboard() {
   const { user } = useAuth()
   // 'overview' | 'attendance' | 'issues' | 'profile'
   const [activeTab, setActiveTab] = useState('overview')
+  const [passwordModalOpen, setPasswordModalOpen] = useState(false)
 
   // Data loaded from real backend API — NO defaults, NO fake data
   const [profile, setProfile] = useState(null)
@@ -779,6 +782,16 @@ export default function StudentDashboard() {
                         </div>
                       </div>
                     ))}
+                    <div style={{ marginTop: '1.25rem', paddingTop: '1.25rem', borderTop: '1px solid var(--border-default)', display: 'flex', justifyContent: 'flex-start' }}>
+                      <button
+                        className="btn btn-secondary"
+                        style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.875rem' }}
+                        onClick={() => setPasswordModalOpen(true)}
+                      >
+                        <KeyRound size={16} style={{ color: 'var(--primary-600)' }} />
+                        <span>Change Account Password</span>
+                      </button>
+                    </div>
                   </div>
                 ) : (
                   <EmptyState icon={User} title="Profile Not Found" description="Could not load profile from server." />
@@ -788,6 +801,11 @@ export default function StudentDashboard() {
           )}
         </main>
       </div>
+
+      <ChangePasswordModal
+        isOpen={passwordModalOpen}
+        onClose={() => setPasswordModalOpen(false)}
+      />
     </div>
   )
 }
