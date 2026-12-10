@@ -34,6 +34,10 @@ import {
   Eye,
   EyeOff,
   Info,
+  Search,
+  Save,
+  CheckSquare,
+  Calendar,
 } from 'lucide-react'
 import Header from '../components/Header'
 import Sidebar from '../components/Sidebar'
@@ -47,6 +51,8 @@ import ConfirmDialog from '../components/ConfirmDialog'
 import ChangePasswordModal from '../components/ChangePasswordModal'
 import { teacherApi } from '../services/api'
 import { useAuth } from '../context/AuthContext'
+import { supabase, supabaseClient } from '../services/supabaseClient'
+import studentsData from '../data_of_students/studentsData.json'
 
 function fmtDate(iso) {
   if (!iso) return 'N/A'
@@ -90,6 +96,23 @@ const DEFAULT_SUBJECTS = [
   { id: 15, code: 'YOGA', name: 'Yoga' },
 ]
 
+const SECTION_OPTIONS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L']
+
+function buildSectionRoster(sectionKey) {
+  const list = studentsData?.[sectionKey] || []
+  return list.map((stu) => ({
+    slNo: stu.slNo,
+    rollNo: stu.rollNo,
+    usn: stu.usn,
+    name: stu.name,
+    status: 'PRESENT',
+  }))
+}
+
+function getTodayDateString() {
+  return new Date().toLocaleDateString('en-CA')
+}
+
 export default function TeacherDashboard() {
   const { user } = useAuth()
   const [activeTab, setActiveTab] = useState('dashboard')
@@ -98,13 +121,26 @@ export default function TeacherDashboard() {
   const showToast = (message, type = 'success') => setToast({ message, type })
 
   // ─── Active Session (shared) ─────────────────────────────
-  const [activeSession, setActiveSession] = useState(null)
+  const [activeSession, setActiveSession] = useState(() => {
+    try {
+      const saved = localStorage.getItem('smart_attendance_active_session')
+      return saved ? JSON.parse(saved) : null
+    } catch {
+      return null
+    }
+  })
   const [sessionLoading, setSessionLoading] = useState(true)
 
   const fetchActiveSession = useCallback(async () => {
     try {
       const data = await teacherApi.getActiveSession()
-      setActiveSession(data.active ? data.session : null)
+      const sess = data.active ? data.session : null
+      setActiveSession(sess)
+      if (sess) {
+        localStorage.setItem('smart_attendance_active_session', JSON.stringify(sess))
+      } else {
+        localStorage.removeItem('smart_attendance_active_session')
+      }
     } catch (err) {
       console.error('fetchActiveSession error:', err)
     } finally {
@@ -114,29 +150,161 @@ export default function TeacherDashboard() {
 
   useEffect(() => { fetchActiveSession() }, [fetchActiveSession])
 
-  // ─── DASHBOARD ───────────────────────────────────────────
+  // ─── DASHBOARD & VERIFICATION ────────────────────────────
   const [dashStats, setDashStats] = useState(null)
   const [dashLoading, setDashLoading] = useState(false)
+  const [verifData, setVerifData] = useState({ scanned: 0, headcount: 0, sessionInfo: null, hasData: false })
+  const [verifLoading, setVerifLoading] = useState(false)
+
+  const fetchDashboardStats = useCallback(async () => {
+    setDashLoading(true)
+    try {
+      const [sessions, activeData] = await Promise.all([
+        teacherApi.getAllSessions().catch(() => []),
+        teacherApi.getActiveSession().catch(() => ({ active: false })),
+      ])
+      const todaySessions = (sessions || []).filter((s) =>
+        s.start_time && new Date(s.start_time).toDateString() === new Date().toDateString()
+      )
+      const currentActive = activeData?.active ? activeData.session : null
+      setDashStats({
+        totalSessions: (sessions || []).length,
+        todaySessions: todaySessions.length,
+        activeSessions: activeData?.active ? 1 : 0,
+        session: currentActive,
+      })
+      if (currentActive) {
+        setActiveSession(currentActive)
+      }
+      return { sessions, currentActive }
+    } catch (err) {
+      showToast(err.message || 'Failed to load dashboard.', 'error')
+      return null
+    } finally {
+      setDashLoading(false)
+    }
+  }, [])
+
+  const fetchVerificationData = useCallback(async (forcedSession) => {
+    setVerifLoading(true)
+    try {
+      let targetSession = forcedSession || activeSession
+      if (!targetSession) {
+        const activeRes = await teacherApi.getActiveSession().catch(() => ({ active: false }))
+        if (activeRes?.active && activeRes?.session) {
+          targetSession = activeRes.session
+          setActiveSession(activeRes.session)
+        } else {
+          const allSessions = await teacherApi.getAllSessions().catch(() => [])
+          if (allSessions && allSessions.length > 0) {
+            const sorted = [...allSessions].sort((a, b) => {
+              const tb = b.start_time ? new Date(b.start_time).getTime() : 0
+              const ta = a.start_time ? new Date(a.start_time).getTime() : 0
+              return tb - ta || b.id - a.id
+            })
+            targetSession = sorted[0]
+          }
+        }
+      }
+
+      if (!targetSession?.id) {
+        setVerifData({ scanned: 0, headcount: 0, sessionInfo: null, hasData: false })
+        return
+      }
+
+      let scanned = 0
+      let headcount = 0
+      let foundRecord = false
+
+      // Check Supabase first if available
+      try {
+        const { data: supaAttendance } = await supabase
+          .from('attendance_records')
+          .select('id, status')
+          .eq('session_id', targetSession.id)
+        if (supaAttendance && supaAttendance.length > 0) {
+          scanned = supaAttendance.length
+          foundRecord = true
+        }
+
+        const { data: supaHc } = await supabase
+          .from('headcount_history')
+          .select('detected_count, timestamp')
+          .eq('session_id', targetSession.id)
+          .order('timestamp', { ascending: false })
+          .limit(1)
+        if (supaHc && supaHc.length > 0) {
+          headcount = supaHc[0].detected_count
+          foundRecord = true
+        }
+      } catch (err) {
+        // Fall through to FastAPI backend
+      }
+
+      if (!foundRecord) {
+        const [attData, hcList] = await Promise.all([
+          teacherApi.getSessionAttendance(targetSession.id).catch(() => null),
+          teacherApi.getHeadcountHistory().catch(() => []),
+        ])
+
+        if (attData) {
+          scanned = attData.present_count ?? attData.total_marked ?? 0
+        }
+
+        if (hcList && hcList.length > 0) {
+          const sessionHcs = hcList.filter((h) => h.session_id === targetSession.id)
+          const latestHc = sessionHcs.length > 0
+            ? sessionHcs.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))[0]
+            : hcList[0]
+
+          if (latestHc) {
+            headcount = latestHc.detected_count ?? 0
+          }
+        }
+      }
+
+      const hasData = (scanned > 0 || headcount > 0)
+      setVerifData({
+        scanned,
+        headcount,
+        sessionInfo: targetSession,
+        hasData,
+      })
+    } catch (err) {
+      console.warn('Verification data fetch warning:', err)
+    } finally {
+      setVerifLoading(false)
+    }
+  }, [activeSession])
 
   useEffect(() => {
     if (activeTab !== 'dashboard') return
-    setDashLoading(true)
-    Promise.all([teacherApi.getAllSessions(), teacherApi.getActiveSession()])
-      .then(([sessions, activeData]) => {
-        const todaySessions = sessions.filter((s) =>
-          s.start_time && new Date(s.start_time).toDateString() === new Date().toDateString()
-        )
-        setDashStats({
-          totalSessions: sessions.length,
-          todaySessions: todaySessions.length,
-          activeSessions: activeData.active ? 1 : 0,
-          session: activeData.active ? activeData.session : null,
+    fetchDashboardStats()
+    fetchVerificationData()
+
+    // 10s automatic live polling
+    const interval = setInterval(() => {
+      fetchVerificationData()
+    }, 10000)
+
+    // Supabase Realtime channel subscription
+    let channel = null
+    try {
+      channel = supabaseClient
+        .channel('attendance_verification_realtime')
+        .on('postgres_changes', { event: '*', schema: 'public' }, () => {
+          fetchVerificationData()
         })
-        setActiveSession(activeData.active ? activeData.session : null)
-      })
-      .catch((err) => showToast(err.message || 'Failed to load dashboard.', 'error'))
-      .finally(() => setDashLoading(false))
-  }, [activeTab])
+        .subscribe()
+    } catch (err) {
+      // ignore
+    }
+
+    return () => {
+      clearInterval(interval)
+      if (channel) supabaseClient.removeChannel(channel).catch(() => {})
+    }
+  }, [activeTab, fetchDashboardStats, fetchVerificationData])
 
   // ─── START SESSION ───────────────────────────────────────
   const [classes, setClasses] = useState(DEFAULT_CLASSES)
@@ -169,14 +337,21 @@ export default function TeacherDashboard() {
         subject_id: parseInt(sessionForm.subject_id, 10),
         room_no: sessionForm.room_no || 'Lab-IoT-1',
       })
+      if (res?.session) {
+        setActiveSession(res.session)
+        localStorage.setItem('smart_attendance_active_session', JSON.stringify(res.session))
+      }
       showToast(`Session #${res.session_id} started!`, 'success')
       await fetchActiveSession()
+      fetchVerificationData(res?.session)
     } catch (err) {
       showToast(err.message || 'Failed to start session.', 'error')
     } finally {
       setStartingSession(false)
     }
   }
+
+  const [completingSensor, setCompletingSensor] = useState(false)
 
   const handleEndSession = async () => {
     if (!activeSession) return
@@ -185,11 +360,69 @@ export default function TeacherDashboard() {
       await teacherApi.endSession(activeSession.id)
       showToast('Session ended successfully.', 'success')
       setActiveSession(null)
+      localStorage.removeItem('smart_attendance_active_session')
       await fetchActiveSession()
     } catch (err) {
       showToast(err.message || 'Failed to end session.', 'error')
     } finally {
       setEndingSession(false)
+    }
+  }
+
+  const handleCompleteSensorAttendance = async () => {
+    if (!activeSession) {
+      showToast('No active attendance session found.', 'warning')
+      return
+    }
+    setCompletingSensor(true)
+    try {
+      // Stop any active camera stream / background headcount timer cleanly
+      if (cameraStream) {
+        cameraStream.getTracks().forEach((track) => track.stop())
+        setCameraStream(null)
+      }
+      if (videoRef.current) {
+        videoRef.current.srcObject = null
+      }
+      if (isCctvConnected) {
+        setIsCctvConnected(false)
+        setCctvStreamUrl('')
+      }
+      setIsCameraActive(false)
+
+      const secFromSession = (activeSession.section || activeSession.class_name || 'A')
+        .replace(/^CSE\s*/i, '')
+        .trim()
+        .toUpperCase()
+      const fallbackRoster = SECTION_OPTIONS.includes(secFromSession)
+        ? buildSectionRoster(secFromSession)
+        : []
+
+      const res = await teacherApi.completeSensorAttendance(activeSession.id, {
+        roster: fallbackRoster,
+      })
+
+      setActiveSession(null)
+      localStorage.removeItem('smart_attendance_active_session')
+      setAttendanceRecords([])
+
+      if (res?.report) {
+        setGeneratedReports((prev) => [
+          res.report,
+          ...prev.filter((r) => r.id !== res.report.id),
+        ])
+        setSelectedGeneratedId(res.report.id)
+      }
+
+      setActiveReportSubTab('all')
+      setActiveTab('reports')
+      showToast('Attendance completed! Report generated and ready to download.', 'success')
+      fetchActiveSession()
+      fetchGeneratedReports()
+    } catch (err) {
+      showToast(err.message || 'Failed to complete sensor attendance.', 'error')
+    } finally {
+      setCompletingSensor(false)
     }
   }
 
@@ -235,6 +468,7 @@ export default function TeacherDashboard() {
       }
       setScanInput('')
       await fetchAttendance()
+      fetchVerificationData()
     } catch (err) {
       showToast(err.message || 'Scan failed.', 'error')
     } finally {
@@ -247,63 +481,147 @@ export default function TeacherDashboard() {
     { header: 'Roll No', key: 'roll_no', render: (r) => <strong>{r.roll_no}</strong> },
     { header: 'Name', key: 'name' },
     { header: 'Card UID', key: 'card_id', render: (r) => <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.775rem', color: 'var(--text-muted)' }}>{r.card_id}</span> },
+    {
+      header: 'Method',
+      key: 'scan_method',
+      render: (r) => {
+        const isHw = r.scan_method === 'RFID_CARD' || r.scan_method === 'STM32_SERIAL'
+        return (
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.3rem',
+              fontSize: '0.72rem',
+              fontWeight: 700,
+              padding: '0.2rem 0.55rem',
+              borderRadius: '9999px',
+              background: isHw ? 'rgba(6, 182, 212, 0.12)' : 'var(--bg-hover)',
+              color: isHw ? '#0891b2' : 'var(--text-secondary)',
+              border: `1px solid ${isHw ? 'rgba(6, 182, 212, 0.35)' : 'var(--border-default)'}`,
+            }}
+          >
+            {isHw ? 'Hardware/Scanned' : 'Manual'}
+          </span>
+        )
+      },
+    },
     { header: 'Status', key: 'status', render: (r) => <StatusBadge status={r.status} /> },
     { header: 'Verification', key: 'verification_status', render: (r) => <StatusBadge status={r.verification_status} type="verification" /> },
   ]
 
-  // ─── MANUAL CORRECTION ───────────────────────────────────
-  const [correctionRecords, setCorrectionRecords] = useState([])
-  const [correctionLoading, setCorrectionLoading] = useState(false)
-  const [correctionDialog, setCorrectionDialog] = useState(null)
-  const [correctionReason, setCorrectionReason] = useState('')
-  const [correctionStatus, setCorrectionStatus] = useState('PRESENT')
-  const [submittingCorrection, setSubmittingCorrection] = useState(false)
+  // ─── MANUAL ATTENDANCE (SECTION ROSTER) ──────────────────
+  const [manualSection, setManualSection] = useState('A')
+  const [manualDate, setManualDate] = useState(getTodayDateString)
+  const [manualSubjectId, setManualSubjectId] = useState('')
+  const [manualRoster, setManualRoster] = useState(() => buildSectionRoster('A'))
+  const [manualSearch, setManualSearch] = useState('')
+  const [savingManual, setSavingManual] = useState(false)
+  const [manualDirty, setManualDirty] = useState(false)
 
   useEffect(() => {
-    if (activeTab !== 'manual_attendance' || !activeSession) return
-    setCorrectionLoading(true)
-    teacherApi.getSessionAttendance(activeSession.id)
-      .then((data) => setCorrectionRecords(data.records || []))
-      .catch((err) => showToast(err.message || 'Failed to load records.', 'error'))
-      .finally(() => setCorrectionLoading(false))
-  }, [activeTab, activeSession])
-
-  const handleCorrection = async () => {
-    if (!correctionReason.trim()) { showToast('A reason is mandatory for corrections.', 'warning'); return }
-    setSubmittingCorrection(true)
-    try {
-      await teacherApi.correctAttendance({
-        record_id: correctionDialog.record_id,
-        new_status: correctionStatus,
-        reason: correctionReason.trim(),
-      })
-      showToast(`Correction applied for ${correctionDialog.name}.`, 'success')
-      setCorrectionDialog(null)
-      setCorrectionReason('')
-      const data = await teacherApi.getSessionAttendance(activeSession.id)
-      setCorrectionRecords(data.records || [])
-    } catch (err) {
-      showToast(err.message || 'Failed to apply correction.', 'error')
-    } finally {
-      setSubmittingCorrection(false)
+    if (activeTab !== 'manual_attendance') return
+    if (subjects.length === 0) return
+    if (activeSession?.subject_id && !manualSubjectId) {
+      setManualSubjectId(String(activeSession.subject_id))
     }
+  }, [activeTab, activeSession, subjects])
+
+  const handleSectionChange = (nextSection) => {
+    setManualSection(nextSection)
+    setManualRoster(buildSectionRoster(nextSection))
+    setManualSearch('')
+    setManualDirty(false)
   }
 
-  const correctionColumns = [
-    { header: 'Roll No', key: 'roll_no', render: (r) => <strong>{r.roll_no}</strong> },
-    { header: 'Name', key: 'name' },
-    { header: 'Time', key: 'timestamp', render: (r) => fmtTime(r.timestamp) },
-    { header: 'Status', key: 'status', render: (r) => <StatusBadge status={r.status} /> },
-    {
-      header: 'Action', key: 'actions',
-      render: (r) => (
-        <button className="btn btn-secondary" style={{ fontSize: '0.775rem', padding: '0.3rem 0.75rem' }}
-          onClick={() => { setCorrectionDialog({ record_id: r.record_id, name: r.name }); setCorrectionStatus(r.status === 'PRESENT' ? 'ABSENT' : 'PRESENT'); setCorrectionReason('') }}>
-          <Edit3 size={13} /> Correct
-        </button>
-      ),
-    },
-  ]
+  const handleResetManualRoster = () => {
+    setManualRoster(buildSectionRoster(manualSection))
+    setManualSearch('')
+    setManualDirty(false)
+  }
+
+  const handleToggleStudentStatus = (usn, nextStatus) => {
+    setManualRoster((prev) =>
+      prev.map((item) =>
+        item.usn === usn ? { ...item, status: nextStatus } : item
+      )
+    )
+    setManualDirty(true)
+  }
+
+  const handleMarkAllPresent = () => {
+    setManualRoster((prev) =>
+      prev.map((item) => ({ ...item, status: 'PRESENT' }))
+    )
+    setManualDirty(true)
+    showToast(`Marked all ${manualRoster.length} students in Section ${manualSection} Present.`, 'info')
+  }
+
+  const handleMarkAllAbsent = () => {
+    setManualRoster((prev) =>
+      prev.map((item) => ({ ...item, status: 'ABSENT' }))
+    )
+    setManualDirty(true)
+    showToast(`Marked all ${manualRoster.length} students in Section ${manualSection} Absent.`, 'info')
+  }
+
+  const handleCompleteManualAttendance = async () => {
+    if (!manualDate) {
+      showToast('Please select an attendance date.', 'warning')
+      return
+    }
+    if (manualRoster.length === 0) {
+      showToast(`No students found in Section ${manualSection}.`, 'warning')
+      return
+    }
+    setSavingManual(true)
+    try {
+      const selectedSub = subjects.find((s) => String(s.id) === String(manualSubjectId))
+      const subjectLabel = selectedSub
+        ? (selectedSub.code === selectedSub.name ? selectedSub.name : `${selectedSub.code} - ${selectedSub.name}`)
+        : ''
+
+      const res = await teacherApi.submitManualSectionAttendance({
+        date: manualDate,
+        section: manualSection,
+        session_id: activeSession?.id || null,
+        subject_id: manualSubjectId ? parseInt(manualSubjectId, 10) : null,
+        subject_name: subjectLabel,
+        complete_session: true,
+        students: manualRoster.map((item) => ({
+          slNo: item.slNo,
+          rollNo: item.rollNo,
+          usn: item.usn,
+          name: item.name,
+          status: item.status,
+        })),
+      })
+
+      setManualDirty(false)
+      if (activeSession) {
+        setActiveSession(null)
+        localStorage.removeItem('smart_attendance_active_session')
+      }
+
+      if (res?.report) {
+        setGeneratedReports((prev) => [
+          res.report,
+          ...prev.filter((r) => r.id !== res.report.id),
+        ])
+        setSelectedGeneratedId(res.report.id)
+      }
+
+      setActiveReportSubTab('all')
+      setActiveTab('reports')
+      showToast('Attendance completed! Report generated and ready to download.', 'success')
+      fetchActiveSession()
+      fetchGeneratedReports()
+    } catch (err) {
+      showToast(err.message || 'Failed to complete manual attendance.', 'error')
+    } finally {
+      setSavingManual(false)
+    }
+  }
 
   // ─── HEADCOUNT & LIVE CAMERA ─────────────────────────────
   const [hcSettings, setHcSettings] = useState(null)
@@ -481,6 +799,7 @@ export default function TeacherDashboard() {
       showToast(`✓ Headcount verified: ${res.detected_count} student(s) detected`, 'success')
       const history = await teacherApi.getHeadcountHistory()
       setHcHistory(history)
+      fetchVerificationData()
     } catch (err) {
       showToast(err.message || 'Headcount capture failed.', 'error')
     } finally {
@@ -510,6 +829,7 @@ export default function TeacherDashboard() {
       showToast(`Headcount: ${res.headcount_detected ?? res.detected_count ?? '?'} detected.`, 'success')
       const history = await teacherApi.getHeadcountHistory()
       setHcHistory(history)
+      fetchVerificationData()
     } catch (err) {
       // Fallback: record a manual CCTV headcount stub with a note
       const stubResult = {
@@ -609,54 +929,75 @@ export default function TeacherDashboard() {
     },
   ]
 
-  // ─── REPORTS ─────────────────────────────────────────────
-  const [allSessions, setAllSessions] = useState([])
-  const [selectedReportSession, setSelectedReportSession] = useState('')
+  // ─── REPORTS (GENERATED SENSOR & MANUAL REPORTS) ────────
+  const [generatedReports, setGeneratedReports] = useState([])
+  const [loadingGenerated, setLoadingGenerated] = useState(false)
+  const [selectedGeneratedId, setSelectedGeneratedId] = useState(null)
+  const [activeReportSubTab, setActiveReportSubTab] = useState('all') // 'all' | 'sensor' | 'manual'
   const [reportText, setReportText] = useState('')
-  const [loadingReport, setLoadingReport] = useState(false)
-  const [exporting, setExporting] = useState(false)
-  const [copied, setCopied] = useState(false)
+  const [reportPreviewTitle, setReportPreviewTitle] = useState('')
+  const [loadingReportId, setLoadingReportId] = useState(null)
+  const [exportingReportId, setExportingReportId] = useState(null)
+  const [copiedReportId, setCopiedReportId] = useState(null)
+
+  const fetchGeneratedReports = useCallback(async () => {
+    setLoadingGenerated(true)
+    try {
+      const data = await teacherApi.getGeneratedReports()
+      setGeneratedReports(data?.reports || [])
+    } catch (err) {
+      showToast(err.message || 'Failed to load generated reports.', 'error')
+    } finally {
+      setLoadingGenerated(false)
+    }
+  }, [])
 
   useEffect(() => {
     if (activeTab !== 'reports') return
-    teacherApi.getAllSessions()
-      .then((data) => { setAllSessions(data); if (data.length > 0) setSelectedReportSession(data[0].id) })
-      .catch((err) => showToast(err.message || 'Failed to load sessions.', 'error'))
-  }, [activeTab])
+    fetchGeneratedReports()
+  }, [activeTab, fetchGeneratedReports])
 
-  const handleCopyReport = async () => {
-    if (!selectedReportSession) { showToast('Select a session.', 'warning'); return }
-    setLoadingReport(true)
+  const handleCopyGeneratedReport = async (report) => {
+    setLoadingReportId(report.id)
     try {
-      const res = await teacherApi.getReportCopy(selectedReportSession)
-      setReportText(res.report_text || '')
-      await navigator.clipboard.writeText(res.report_text || '')
-      setCopied(true); showToast('Copied to clipboard!', 'success')
-      setTimeout(() => setCopied(false), 2500)
+      const res = await teacherApi.copyGeneratedReport(report.id)
+      const text = res?.report_text || ''
+      setReportText(text)
+      setReportPreviewTitle(
+        `${report.report_type === 'sensor' ? 'Automatic / Sensor Attendance' : 'Manual Attendance'} — ${report.section} (Session #${report.session_id})`
+      )
+      try {
+        await navigator.clipboard.writeText(text)
+        setCopiedReportId(report.id)
+        showToast(`${report.report_type === 'sensor' ? 'Sensor' : 'Manual'} report copied to clipboard!`, 'success')
+        setTimeout(() => setCopiedReportId(null), 2500)
+      } catch {
+        showToast('Preview loaded below (clipboard permission blocked).', 'info')
+      }
     } catch (err) {
       showToast(err.message || 'Failed to copy report.', 'error')
     } finally {
-      setLoadingReport(false)
+      setLoadingReportId(null)
     }
   }
 
-  const handleExportCSV = async () => {
-    if (!selectedReportSession) { showToast('Select a session.', 'warning'); return }
-    setExporting(true)
+  const handleExportGeneratedCSV = async (report) => {
+    setExportingReportId(report.id)
     try {
-      const csvText = await teacherApi.exportCsv(selectedReportSession)
-      const blob = new Blob([csvText], { type: 'text/csv' })
+      const csvText = await teacherApi.exportGeneratedReportCsv(report.id)
+      const filename = report.filename || `${report.report_type}_attendance_${report.session_id}.csv`
+      const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' })
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = `attendance_session_${selectedReportSession}.csv`
+      a.download = filename
       a.click()
       URL.revokeObjectURL(url)
-      showToast('CSV downloaded!', 'success')
+      showToast(`Downloaded ${filename}`, 'success')
     } catch (err) {
       showToast(err.message || 'Failed to export CSV.', 'error')
     } finally {
-      setExporting(false)
+      setExportingReportId(null)
     }
   }
 
@@ -754,8 +1095,21 @@ export default function TeacherDashboard() {
                     Employee ID: <strong>{user?.identifier}</strong> · Department: <strong>{user?.department || 'CSE'}</strong>
                   </p>
                 </div>
-                <button className="btn btn-secondary" style={{ marginLeft: 'auto', fontSize: '0.825rem' }} onClick={() => setActiveTab('dashboard')}>
-                  <RefreshCw size={14} /> Refresh
+                <button
+                  className="btn btn-secondary"
+                  style={{ marginLeft: 'auto', fontSize: '0.825rem' }}
+                  onClick={() => {
+                    setActiveTab('dashboard')
+                    fetchDashboardStats()
+                    fetchVerificationData()
+                  }}
+                  disabled={dashLoading || verifLoading}
+                >
+                  <RefreshCw
+                    size={14}
+                    style={dashLoading || verifLoading ? { animation: 'spin 1s linear infinite' } : {}}
+                  />
+                  <span>Refresh</span>
                 </button>
               </div>
 
@@ -768,7 +1122,7 @@ export default function TeacherDashboard() {
                   </div>
 
                   {dashStats?.session && (
-                    <div className="card" style={{ padding: '1.5rem', border: '1.5px solid var(--status-present)', background: 'var(--status-present-bg)' }}>
+                    <div className="card" style={{ padding: '1.5rem', border: '1.5px solid var(--status-present)', background: 'var(--status-present-bg)', marginBottom: '1.5rem' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--status-present)', fontWeight: 700, fontSize: '0.9rem', marginBottom: '0.75rem' }}>
                         <Wifi size={16} /> ACTIVE SESSION RUNNING
                       </div>
@@ -781,6 +1135,306 @@ export default function TeacherDashboard() {
                       </button>
                     </div>
                   )}
+
+                  {/* ════ ATTENDANCE vs. HEADCOUNT VERIFICATION ════ */}
+                  {(() => {
+                    const scanned = verifData.scanned
+                    const headcount = verifData.headcount
+                    const diff = headcount - scanned
+                    const hasActiveData = verifData.hasData && (scanned > 0 || headcount > 0)
+
+                    let statusCase = 'case4'
+                    let borderColor = 'var(--border-default)'
+                    let bgColor = 'var(--bg-card)'
+                    let accentColor = 'var(--text-secondary)'
+                    let badgeBg = 'var(--bg-hover)'
+                    let badgeColor = 'var(--text-secondary)'
+                    let badgeLabel = 'Awaiting Data'
+                    let alertIcon = Info
+                    let alertMessage = 'Start a session, scan student IDs, and capture a camera headcount to see live verification results.'
+
+                    if (!hasActiveData) {
+                      statusCase = 'case4'
+                      borderColor = 'var(--border-default)'
+                      bgColor = 'var(--bg-card)'
+                      accentColor = 'var(--text-secondary)'
+                      badgeBg = 'var(--bg-hover)'
+                      badgeColor = 'var(--text-secondary)'
+                      badgeLabel = 'Awaiting Data'
+                      alertIcon = Info
+                      alertMessage = 'Start a session, scan student IDs, and capture a camera headcount to see live verification results.'
+                    } else if (headcount < scanned) {
+                      statusCase = 'case1'
+                      borderColor = 'var(--status-absent)'
+                      bgColor = 'var(--status-absent-bg)'
+                      accentColor = 'var(--status-absent)'
+                      badgeBg = 'var(--status-absent)'
+                      badgeColor = '#ffffff'
+                      badgeLabel = 'Possible Proxy Detected'
+                      alertIcon = AlertCircle
+                      alertMessage = `Warning: AI headcount (${headcount}) is less than scanned ID cards (${scanned}). ${Math.abs(diff)} fewer people detected in the classroom — possible proxy attendance or students left early.`
+                    } else if (headcount > scanned) {
+                      statusCase = 'case2'
+                      borderColor = '#d97706'
+                      bgColor = 'rgba(245, 158, 11, 0.08)'
+                      accentColor = '#d97706'
+                      badgeBg = '#d97706'
+                      badgeColor = '#ffffff'
+                      badgeLabel = 'Unscanned Students Detected'
+                      alertIcon = AlertCircle
+                      alertMessage = `Notice: AI headcount (${headcount}) is higher than scanned ID cards (${scanned}). ${diff} extra people detected — some students may have forgotten to scan their ID cards.`
+                    } else {
+                      statusCase = 'case3'
+                      borderColor = 'var(--status-present)'
+                      bgColor = 'var(--status-present-bg)'
+                      accentColor = 'var(--status-present)'
+                      badgeBg = 'var(--status-present)'
+                      badgeColor = '#ffffff'
+                      badgeLabel = 'Attendance Verified'
+                      alertIcon = CheckCircle2
+                      alertMessage = `All clear: AI headcount (${headcount}) matches the scanned ID cards (${scanned}) exactly.`
+                    }
+
+                    const diffFormatted = diff > 0 ? `+${diff}` : `${diff}`
+                    const sessionName = verifData.sessionInfo
+                      ? `${verifData.sessionInfo.subject_name || 'Session'} (${verifData.sessionInfo.class_name || 'Class'})`
+                      : (activeSession ? `${activeSession.subject_name} (${activeSession.class_name})` : 'Latest Session')
+
+                    return (
+                      <div
+                        className="card"
+                        style={{
+                          marginTop: '0.5rem',
+                          padding: '1.5rem',
+                          border: `2px solid ${borderColor}`,
+                          background: bgColor,
+                          borderRadius: '0.75rem',
+                          boxShadow: '0 4px 14px rgba(0,0,0,0.03)',
+                        }}
+                      >
+                        <style>{`
+                          @keyframes spin {
+                            from { transform: rotate(0deg); }
+                            to { transform: rotate(360deg); }
+                          }
+                        `}</style>
+
+                        {/* Header bar */}
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            flexWrap: 'wrap',
+                            gap: '0.75rem',
+                            marginBottom: '1.25rem',
+                            paddingBottom: '0.875rem',
+                            borderBottom: '1px solid var(--border-default)',
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem' }}>
+                            <div
+                              style={{
+                                width: '38px',
+                                height: '38px',
+                                borderRadius: '0.5rem',
+                                background: 'var(--bg-card)',
+                                border: `1.5px solid ${borderColor}`,
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                color: accentColor,
+                              }}
+                            >
+                              <ShieldAlert size={20} />
+                            </div>
+                            <div>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                <h3 style={{ fontSize: '1.1rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
+                                  Attendance vs. Headcount Verification
+                                </h3>
+                                <span
+                                  style={{
+                                    fontSize: '0.72rem',
+                                    fontWeight: 700,
+                                    padding: '0.2rem 0.65rem',
+                                    borderRadius: '9999px',
+                                    background: badgeBg,
+                                    color: badgeColor,
+                                    letterSpacing: '0.02em',
+                                  }}
+                                >
+                                  {badgeLabel}
+                                </span>
+                              </div>
+                              <p style={{ margin: '0.2rem 0 0', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                                Session: <strong>{sessionName}</strong> · Real-Time Anti-Proxy AI Verification
+                              </p>
+                            </div>
+                          </div>
+
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                            {verifLoading && (
+                              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                                <RefreshCw size={12} style={{ animation: 'spin 1s linear infinite' }} /> Updating live...
+                              </span>
+                            )}
+                            <button
+                              className="btn btn-secondary"
+                              style={{ fontSize: '0.78rem', padding: '0.35rem 0.75rem' }}
+                              onClick={() => fetchVerificationData()}
+                              disabled={verifLoading}
+                              title="Fetch latest RFID scans and camera headcount"
+                            >
+                              <RefreshCw size={13} style={verifLoading ? { animation: 'spin 1s linear infinite' } : {}} /> Refresh
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* 3 Live Comparison Metrics */}
+                        <div
+                          style={{
+                            display: 'grid',
+                            gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+                            gap: '1rem',
+                            marginBottom: '1.25rem',
+                          }}
+                        >
+                          {/* 1. Barcode Scanned Count */}
+                          <div
+                            style={{
+                              background: 'var(--bg-card)',
+                              padding: '1.25rem',
+                              borderRadius: '0.625rem',
+                              border: '1px solid var(--border-default)',
+                              textAlign: 'center',
+                              boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
+                            }}
+                          >
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', color: 'var(--primary-600)', marginBottom: '0.35rem' }}>
+                              <Scan size={15} />
+                              <span style={{ fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                                Barcode Scanned Count
+                              </span>
+                            </div>
+                            <div style={{ fontSize: '2.4rem', fontWeight: 900, lineHeight: 1.1, color: 'var(--primary-600)' }}>
+                              {scanned}
+                            </div>
+                            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.35rem' }}>
+                              Unique student ID cards scanned
+                            </div>
+                          </div>
+
+                          {/* 2. AI Camera Headcount */}
+                          <div
+                            style={{
+                              background: 'var(--bg-card)',
+                              padding: '1.25rem',
+                              borderRadius: '0.625rem',
+                              border: '1px solid var(--border-default)',
+                              textAlign: 'center',
+                              boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
+                            }}
+                          >
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', color: accentColor, marginBottom: '0.35rem' }}>
+                              <Camera size={15} />
+                              <span style={{ fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                                AI Camera Headcount
+                              </span>
+                            </div>
+                            <div style={{ fontSize: '2.4rem', fontWeight: 900, lineHeight: 1.1, color: accentColor }}>
+                              {headcount}
+                            </div>
+                            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.35rem' }}>
+                              Detected via Laptop Camera / CCTV
+                            </div>
+                          </div>
+
+                          {/* 3. Difference */}
+                          <div
+                            style={{
+                              background: 'var(--bg-card)',
+                              padding: '1.25rem',
+                              borderRadius: '0.625rem',
+                              border: '1px solid var(--border-default)',
+                              textAlign: 'center',
+                              boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
+                            }}
+                          >
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>
+                              <Activity size={15} />
+                              <span style={{ fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                                Difference
+                              </span>
+                            </div>
+                            <div style={{ fontSize: '2.4rem', fontWeight: 900, lineHeight: 1.1, color: accentColor }}>
+                              {diffFormatted}
+                            </div>
+                            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.35rem' }}>
+                              Headcount − Scanned Count
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Automated Verification Alert Banner */}
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'flex-start',
+                            gap: '0.75rem',
+                            padding: '1rem 1.25rem',
+                            borderRadius: '0.5rem',
+                            background: 'var(--bg-card)',
+                            border: `1.5px solid ${borderColor}`,
+                          }}
+                        >
+                          <div style={{ marginTop: '0.1rem', color: accentColor, flexShrink: 0 }}>
+                            {React.createElement(alertIcon, { size: 20 })}
+                          </div>
+                          <div style={{ flex: 1 }}>
+                            <div style={{ fontWeight: 700, fontSize: '0.875rem', color: 'var(--text-primary)', marginBottom: '0.2rem' }}>
+                              {badgeLabel}
+                            </div>
+                            <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                              {alertMessage}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Quick Action Buttons */}
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.625rem', marginTop: '1rem' }}>
+                          <button
+                            className="btn btn-secondary"
+                            style={{ fontSize: '0.8rem', padding: '0.45rem 0.9rem' }}
+                            onClick={() => setActiveTab('headcount')}
+                          >
+                            <Camera size={14} /> Open Camera & Headcount
+                          </button>
+                          <button
+                            className="btn btn-secondary"
+                            style={{ fontSize: '0.8rem', padding: '0.45rem 0.9rem' }}
+                            onClick={() => setActiveTab('attendance_table')}
+                          >
+                            <Scan size={14} /> Barcode / RFID Scanner
+                          </button>
+                          <button
+                            className="btn btn-secondary"
+                            style={{ fontSize: '0.8rem', padding: '0.45rem 0.9rem' }}
+                            onClick={() => setActiveTab('manual_attendance')}
+                          >
+                            <Edit3 size={14} /> Manual Attendance
+                          </button>
+                          <button
+                            className="btn btn-secondary"
+                            style={{ fontSize: '0.8rem', padding: '0.45rem 0.9rem' }}
+                            onClick={() => setActiveTab('verification')}
+                          >
+                            <ShieldAlert size={14} /> Headcount History & Logs
+                          </button>
+                        </div>
+                      </div>
+                    )
+                  })()}
                 </>
               )}
             </div>
@@ -798,10 +1452,14 @@ export default function TeacherDashboard() {
                   </div>
                   <div style={{ fontWeight: 700, fontSize: '1rem' }}>{activeSession.subject_name}</div>
                   <div style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>{activeSession.class_name} · {activeSession.room_no} · Started {fmtTime(activeSession.start_time)}</div>
-                  <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1.25rem' }}>
+                  <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1.25rem', flexWrap: 'wrap' }}>
+                    <button className="btn btn-primary" disabled={completingSensor} onClick={handleCompleteSensorAttendance}>
+                      <CheckCircle2 size={15} /> {completingSensor ? 'Completing...' : 'Complete Attendance'}
+                    </button>
                     <button className="btn btn-secondary" onClick={() => setActiveTab('attendance_table')}><Users size={15} /> View Attendance</button>
-                    <button className="btn" style={{ background: 'var(--status-absent)', color: '#fff' }} disabled={endingSession} onClick={handleEndSession}>
-                      <XCircle size={15} /> {endingSession ? 'Ending...' : 'End Session'}
+                    <button className="btn btn-secondary" onClick={() => setActiveTab('manual_attendance')}><Edit3 size={15} /> Manual Attendance</button>
+                    <button className="btn" style={{ background: 'var(--status-absent)', color: '#fff' }} disabled={endingSession || completingSensor} onClick={handleEndSession}>
+                      <XCircle size={15} /> {endingSession ? 'Ending...' : 'End Without Report'}
                     </button>
                   </div>
                 </div>
@@ -873,11 +1531,23 @@ export default function TeacherDashboard() {
           {/* ════ ATTENDANCE TABLE ════ */}
           {activeTab === 'attendance_table' && (
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.5rem' }}>
-                <h2 style={{ fontSize: '1.25rem', fontWeight: 700 }}>Live Attendance Table</h2>
-                <button className="btn btn-secondary" style={{ fontSize: '0.825rem' }} onClick={fetchAttendance} disabled={attendanceLoading}>
-                  <RefreshCw size={14} /> Refresh
-                </button>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '0.75rem' }}>
+                <h2 style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0 }}>Live Attendance Table</h2>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem', flexWrap: 'wrap' }}>
+                  <button className="btn btn-secondary" style={{ fontSize: '0.825rem' }} onClick={fetchAttendance} disabled={attendanceLoading}>
+                    <RefreshCw size={14} /> Refresh
+                  </button>
+                  {activeSession && (
+                    <button
+                      className="btn btn-primary"
+                      style={{ fontSize: '0.825rem', background: 'var(--status-present)', borderColor: 'var(--status-present)' }}
+                      onClick={handleCompleteSensorAttendance}
+                      disabled={completingSensor}
+                    >
+                      <CheckCircle2 size={15} /> {completingSensor ? 'Completing...' : 'Complete Attendance'}
+                    </button>
+                  )}
+                </div>
               </div>
 
               <SessionBanner />
@@ -908,42 +1578,336 @@ export default function TeacherDashboard() {
             </div>
           )}
 
-          {/* ════ MANUAL CORRECTION ════ */}
-          {activeTab === 'manual_attendance' && (
-            <div>
-              <h2 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '1.5rem' }}>Manual Attendance Correction</h2>
-              <SessionBanner />
+          {/* ════ MANUAL ATTENDANCE ════ */}
+          {activeTab === 'manual_attendance' && (() => {
+            const totalStudents = manualRoster.length
+            const presentStudents = manualRoster.filter((s) => s.status === 'PRESENT').length
+            const absentStudents = manualRoster.filter((s) => s.status === 'ABSENT').length
+            const query = manualSearch.trim().toLowerCase()
+            const filteredRoster = query
+              ? manualRoster.filter(
+                  (s) =>
+                    s.name.toLowerCase().includes(query) ||
+                    s.usn.toLowerCase().includes(query)
+                )
+              : manualRoster
 
-              {activeSession && (
-                <>
-                  <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '1.25rem', padding: '0.75rem 1rem', borderRadius: '0.375rem', background: 'var(--bg-hover)', border: '1px solid var(--border-default)' }}>
-                    ⚠️ Every correction is logged to an immutable audit trail. A detailed reason is <strong>mandatory</strong>.
+            return (
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.75rem' }}>
+                  <div>
+                    <h2 style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0 }}>Manual Attendance</h2>
+                    <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginTop: '0.25rem' }}>
+                      Select a section (A–L) to mark and complete manual attendance
+                    </p>
                   </div>
-                  {correctionLoading ? <Loading message="Loading records..." /> : correctionRecords.length === 0
-                    ? <EmptyState icon={Users} title="No Records Yet" description="No attendance records found for the active session." />
-                    : <DataTable columns={correctionColumns} data={correctionRecords} rowKey="record_id" />
-                  }
-                </>
-              )}
+                  <button
+                    className="btn btn-secondary"
+                    style={{ fontSize: '0.825rem' }}
+                    onClick={handleResetManualRoster}
+                    disabled={savingManual}
+                  >
+                    <RefreshCw size={14} /> Reset Section
+                  </button>
+                </div>
 
-              {correctionDialog && (
-                <ConfirmDialog title={`Correct Attendance — ${correctionDialog.name}`} message="" onConfirm={handleCorrection} onCancel={() => setCorrectionDialog(null)} confirmLabel={submittingCorrection ? 'Applying...' : 'Apply Correction'} confirmDisabled={submittingCorrection}>
-                  <div className="form-group" style={{ marginTop: '0.5rem' }}>
-                    <label className="form-label">New Status</label>
-                    <select className="form-input" value={correctionStatus} onChange={(e) => setCorrectionStatus(e.target.value)}>
-                      <option value="PRESENT">PRESENT</option>
-                      <option value="ABSENT">ABSENT</option>
-                      <option value="LATE">LATE</option>
-                    </select>
+                {/* Section & Date Selector Card */}
+                <div
+                  className="card"
+                  style={{
+                    padding: '1.125rem 1.25rem',
+                    marginBottom: '1.25rem',
+                    display: 'flex',
+                    alignItems: 'flex-end',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: '1rem',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'flex-end', gap: '1rem', flexWrap: 'wrap', flex: '1 1 360px' }}>
+                    <div style={{ minWidth: '190px', flex: '0 1 220px' }}>
+                      <label htmlFor="manual-section-select" className="form-label" style={{ display: 'block', marginBottom: '0.35rem' }}>
+                        Section
+                      </label>
+                      <select
+                        id="manual-section-select"
+                        className="form-input"
+                        value={manualSection}
+                        onChange={(e) => handleSectionChange(e.target.value)}
+                      >
+                        {SECTION_OPTIONS.map((sec) => (
+                          <option key={sec} value={sec}>
+                            Section {sec}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div style={{ minWidth: '180px', flex: '0 1 200px' }}>
+                      <label htmlFor="manual-attendance-date" className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', marginBottom: '0.35rem' }}>
+                        <Calendar size={13} /> Date
+                      </label>
+                      <input
+                        id="manual-attendance-date"
+                        className="form-input"
+                        type="date"
+                        value={manualDate}
+                        onChange={(e) => {
+                          setManualDate(e.target.value)
+                          setManualDirty(true)
+                        }}
+                      />
+                    </div>
+
+                    <div style={{ minWidth: '220px', flex: '1 1 240px' }}>
+                      <label htmlFor="manual-subject-select" className="form-label" style={{ display: 'block', marginBottom: '0.35rem' }}>
+                        Subject (Optional)
+                      </label>
+                      <select
+                        id="manual-subject-select"
+                        className="form-input"
+                        value={manualSubjectId}
+                        onChange={(e) => setManualSubjectId(e.target.value)}
+                      >
+                        <option value="">General / No Specific Subject</option>
+                        {subjects.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.code === s.name ? s.name : `${s.code} - ${s.name}`}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
-                  <div className="form-group">
-                    <label className="form-label">Reason * (Mandatory)</label>
-                    <textarea className="form-input" rows={3} placeholder="Explain why you are correcting this record..." value={correctionReason} onChange={(e) => setCorrectionReason(e.target.value)} style={{ resize: 'vertical' }} />
+
+                  {activeSession && (
+                    <div
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.5rem',
+                        padding: '0.45rem 0.8rem',
+                        borderRadius: '0.5rem',
+                        border: '1px solid var(--status-present-border)',
+                        background: 'var(--status-present-bg)',
+                        fontSize: '0.8rem',
+                        fontWeight: 600,
+                        color: 'var(--text-primary)',
+                      }}
+                    >
+                      <Wifi size={14} style={{ color: 'var(--status-present)' }} />
+                      Active Session: {activeSession.class_name} (#{activeSession.id})
+                    </div>
+                  )}
+                </div>
+
+                {totalStudents === 0 ? (
+                  <div className="card" style={{ padding: '2rem', textAlign: 'center' }}>
+                    <EmptyState
+                      icon={Users}
+                      title={`No Students Found for Section ${manualSection}`}
+                      description={`No student records are listed under Section "${manualSection}" in studentsData.json.`}
+                    />
                   </div>
-                </ConfirmDialog>
-              )}
-            </div>
-          )}
+                ) : (
+                  <>
+                    {/* Live Summary Counters */}
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '1rem', marginBottom: '1.25rem' }}>
+                      <StatCard
+                        title="Total"
+                        value={totalStudents}
+                        subtitle={`Section ${manualSection}`}
+                        icon={Users}
+                        color="var(--primary-600)"
+                        bg="var(--primary-50)"
+                      />
+                      <StatCard
+                        title="Present"
+                        value={presentStudents}
+                        subtitle={`${totalStudents > 0 ? Math.round((presentStudents / totalStudents) * 100) : 0}% attendance`}
+                        icon={CheckCircle2}
+                        color="var(--status-present)"
+                        bg="var(--status-present-bg)"
+                      />
+                      <StatCard
+                        title="Absent"
+                        value={absentStudents}
+                        subtitle="Marked absent"
+                        icon={XCircle}
+                        color="var(--status-absent)"
+                        bg="var(--status-absent-bg)"
+                      />
+                    </div>
+
+                    {/* Search & Quick Actions Toolbar */}
+                    <div
+                      className="card"
+                      style={{
+                        padding: '1rem 1.25rem',
+                        marginBottom: '1.25rem',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        flexWrap: 'wrap',
+                        gap: '0.875rem',
+                      }}
+                    >
+                      <div style={{ position: 'relative', flex: '1 1 260px', maxWidth: '380px' }}>
+                        <Search
+                          size={16}
+                          style={{
+                            position: 'absolute',
+                            left: '0.75rem',
+                            top: '50%',
+                            transform: 'translateY(-50%)',
+                            color: 'var(--text-muted)',
+                            pointerEvents: 'none',
+                          }}
+                        />
+                        <input
+                          className="form-input"
+                          type="text"
+                          placeholder="Search by Student Name or USN..."
+                          value={manualSearch}
+                          onChange={(e) => setManualSearch(e.target.value)}
+                          style={{ paddingLeft: '2.25rem', width: '100%' }}
+                        />
+                      </div>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem', flexWrap: 'wrap' }}>
+                        {manualDirty && (
+                          <span
+                            style={{
+                              fontSize: '0.75rem',
+                              fontWeight: 700,
+                              color: '#d97706',
+                              background: 'rgba(245, 158, 11, 0.12)',
+                              padding: '0.3rem 0.65rem',
+                              borderRadius: '9999px',
+                            }}
+                          >
+                            Unsaved changes
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          onClick={handleMarkAllPresent}
+                          disabled={savingManual}
+                        >
+                          <CheckSquare size={15} /> Mark All Present
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          onClick={handleMarkAllAbsent}
+                          disabled={savingManual}
+                        >
+                          <XCircle size={15} /> Mark All Absent
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-primary"
+                          onClick={handleCompleteManualAttendance}
+                          disabled={savingManual}
+                        >
+                          <CheckCircle2 size={15} /> {savingManual ? 'Completing...' : 'Complete Attendance'}
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Roster Table */}
+                    <div className="card" style={{ overflowX: 'auto' }}>
+                      <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                        <thead>
+                          <tr style={{ borderBottom: '1.5px solid var(--border-default)', background: 'var(--bg-hover)' }}>
+                            <th style={{ padding: '0.85rem 1rem', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', width: '80px' }}>Sl. No</th>
+                            <th style={{ padding: '0.85rem 1rem', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', width: '130px' }}>Test Roll No</th>
+                            <th style={{ padding: '0.85rem 1rem', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', width: '140px' }}>USN</th>
+                            <th style={{ padding: '0.85rem 1rem', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Student Name</th>
+                            <th style={{ padding: '0.85rem 1rem', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', width: '130px' }}>Status</th>
+                            <th style={{ padding: '0.85rem 1rem', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', width: '190px' }}>Attendance</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {filteredRoster.length === 0 ? (
+                            <tr>
+                              <td colSpan={6} style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+                                No students in Section {manualSection} match "{manualSearch}".
+                              </td>
+                            </tr>
+                          ) : (
+                            filteredRoster.map((student) => {
+                              const isPresent = student.status === 'PRESENT'
+                              return (
+                                <tr
+                                  key={student.usn}
+                                  style={{
+                                    borderBottom: '1px solid var(--border-default)',
+                                    background: isPresent ? 'rgba(34, 197, 94, 0.03)' : 'rgba(239, 68, 68, 0.03)',
+                                  }}
+                                >
+                                  <td style={{ padding: '0.75rem 1rem', fontWeight: 700, color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)', fontSize: '0.85rem' }}>
+                                    {student.slNo}
+                                  </td>
+                                  <td style={{ padding: '0.75rem 1rem', fontWeight: 600, color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)', fontSize: '0.85rem' }}>
+                                    {student.rollNo}
+                                  </td>
+                                  <td style={{ padding: '0.75rem 1rem', fontWeight: 600, color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)', fontSize: '0.85rem' }}>
+                                    {student.usn}
+                                  </td>
+                                  <td style={{ padding: '0.75rem 1rem', fontWeight: 600, color: 'var(--text-primary)', fontSize: '0.9rem' }}>
+                                    {student.name}
+                                  </td>
+                                  <td style={{ padding: '0.75rem 1rem' }}>
+                                    <StatusBadge status={student.status} />
+                                  </td>
+                                  <td style={{ padding: '0.75rem 1rem' }}>
+                                    <div style={{ display: 'inline-flex', borderRadius: '0.375rem', overflow: 'hidden', border: '1px solid var(--border-default)' }}>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleToggleStudentStatus(student.usn, 'PRESENT')}
+                                        style={{
+                                          padding: '0.35rem 0.7rem',
+                                          fontSize: '0.775rem',
+                                          fontWeight: 700,
+                                          border: 'none',
+                                          cursor: 'pointer',
+                                          background: isPresent ? 'var(--status-present)' : 'var(--bg-card)',
+                                          color: isPresent ? '#ffffff' : 'var(--text-secondary)',
+                                        }}
+                                      >
+                                        Present
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleToggleStudentStatus(student.usn, 'ABSENT')}
+                                        style={{
+                                          padding: '0.35rem 0.7rem',
+                                          fontSize: '0.775rem',
+                                          fontWeight: 700,
+                                          border: 'none',
+                                          borderLeft: '1px solid var(--border-default)',
+                                          cursor: 'pointer',
+                                          background: !isPresent ? 'var(--status-absent)' : 'var(--bg-card)',
+                                          color: !isPresent ? '#ffffff' : 'var(--text-secondary)',
+                                        }}
+                                      >
+                                        Absent
+                                      </button>
+                                    </div>
+                                  </td>
+                                </tr>
+                              )
+                            })
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
+                )}
+              </div>
+            )
+          })()}
 
           {/* ════ HEADCOUNT & CAMERA ════ */}
           {activeTab === 'headcount' && (
@@ -1462,38 +2426,226 @@ export default function TeacherDashboard() {
           )}
 
           {/* ════ REPORTS ════ */}
-          {activeTab === 'reports' && (
-            <div style={{ maxWidth: '720px' }}>
-              <h2 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '1.5rem' }}>Attendance Reports</h2>
-              <div className="card" style={{ padding: '1.75rem', marginBottom: '1.5rem' }}>
-                <div className="form-group">
-                  <label className="form-label">Select Session</label>
-                  <select className="form-input" value={selectedReportSession} onChange={(e) => { setSelectedReportSession(e.target.value); setReportText('') }}>
-                    {allSessions.length === 0 && <option value="">No sessions found</option>}
-                    {allSessions.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        #{s.id} · {s.subject_name} — {s.class_name} · {s.start_time ? new Date(s.start_time).toLocaleDateString() : 'N/A'} [{s.status}]
-                      </option>
-                    ))}
-                  </select>
+          {activeTab === 'reports' && (() => {
+            const sensorReports = generatedReports.filter((r) => r.report_type === 'sensor')
+            const manualReports = generatedReports.filter((r) => r.report_type === 'manual')
+
+            const renderReportCard = (rep) => {
+              const isSensor = rep.report_type === 'sensor'
+              const isLatestHighlighted = selectedGeneratedId === rep.id
+              const accent = isSensor ? '#0891b2' : 'var(--primary-600)'
+              const accentBg = isSensor ? 'rgba(6, 182, 212, 0.12)' : 'var(--primary-50)'
+              const copyLabel = isSensor ? 'Copy Sensor Attendance' : 'Copy Manual Attendance'
+              const exportLabel = isSensor ? 'Export Sensor CSV' : 'Export Manual CSV'
+
+              return (
+                <div
+                  key={rep.id}
+                  className="card"
+                  style={{
+                    padding: '1.125rem 1.25rem',
+                    border: isLatestHighlighted
+                      ? `2px solid ${accent}`
+                      : '1px solid var(--border-default)',
+                    background: isLatestHighlighted ? 'var(--bg-hover)' : 'var(--bg-card)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.75rem',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                        <span style={{ fontWeight: 800, fontSize: '0.95rem', color: 'var(--text-primary)' }}>
+                          Session #{rep.session_id} · {rep.section}
+                        </span>
+                        <span style={{ fontSize: '0.72rem', fontWeight: 700, padding: '0.15rem 0.5rem', borderRadius: '9999px', background: accentBg, color: accent }}>
+                          {isSensor ? 'Sensor' : 'Manual'}
+                        </span>
+                        {isLatestHighlighted && (
+                          <span style={{ fontSize: '0.7rem', fontWeight: 800, padding: '0.15rem 0.5rem', borderRadius: '9999px', background: 'var(--status-present)', color: '#fff' }}>
+                            READY TO DOWNLOAD
+                          </span>
+                        )}
+                      </div>
+                      <div style={{ fontSize: '0.825rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>
+                        {rep.subject ? `${rep.subject} · ` : ''}Date: <strong>{rep.date}</strong>
+                      </div>
+                    </div>
+
+                    <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                      {rep.attendance_percentage}% Attendance
+                    </div>
+                  </div>
+
+                  {/* Metrics Row */}
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', fontSize: '0.8rem', padding: '0.625rem 0.875rem', borderRadius: '0.5rem', background: 'var(--bg-base)', border: '1px solid var(--border-default)' }}>
+                    <span style={{ color: 'var(--text-secondary)' }}>Total: <strong>{rep.total_students}</strong></span>
+                    <span style={{ color: 'var(--status-present)', fontWeight: 700 }}>Present: {rep.present_count}</span>
+                    <span style={{ color: 'var(--status-absent)', fontWeight: 700 }}>Absent: {rep.absent_count}</span>
+                    {isSensor && rep.ai_headcount !== null && rep.ai_headcount !== undefined && (
+                      <span style={{ color: '#0891b2', fontWeight: 700 }}>AI Headcount: {rep.ai_headcount}</span>
+                    )}
+                    <span style={{ marginLeft: 'auto', fontFamily: 'var(--font-mono)', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                      {rep.filename}
+                    </span>
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div style={{ display: 'flex', gap: '0.625rem', flexWrap: 'wrap' }}>
+                    <button
+                      className="btn btn-primary"
+                      style={{ flex: '1 1 160px', fontSize: '0.825rem' }}
+                      disabled={exportingReportId === rep.id}
+                      onClick={() => handleExportGeneratedCSV(rep)}
+                    >
+                      <Download size={14} /> {exportingReportId === rep.id ? 'Exporting...' : exportLabel}
+                    </button>
+                    <button
+                      className="btn btn-secondary"
+                      style={{ flex: '1 1 160px', fontSize: '0.825rem' }}
+                      disabled={loadingReportId === rep.id}
+                      onClick={() => handleCopyGeneratedReport(rep)}
+                    >
+                      <Copy size={14} /> {copiedReportId === rep.id ? '✓ Copied!' : loadingReportId === rep.id ? 'Loading...' : copyLabel}
+                    </button>
+                  </div>
                 </div>
-                <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-                  <button className="btn btn-primary" disabled={loadingReport || !selectedReportSession} onClick={handleCopyReport}>
-                    <Copy size={15} /> {copied ? '✓ Copied!' : loadingReport ? 'Loading...' : 'Copy Attendance'}
-                  </button>
-                  <button className="btn btn-secondary" disabled={exporting || !selectedReportSession} onClick={handleExportCSV}>
-                    <Download size={15} /> {exporting ? 'Exporting...' : 'Export CSV'}
-                  </button>
+              )
+            }
+
+            return (
+              <div style={{ maxWidth: '1040px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.75rem' }}>
+                  <div>
+                    <h2 style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0 }}>Attendance Reports</h2>
+                    <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginTop: '0.25rem' }}>
+                      Completed Sensor and Manual Attendance reports are generated automatically and ready for CSV download
+                    </p>
+                  </div>
+                  <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', gap: '0.35rem', background: 'var(--bg-hover)', padding: '0.25rem', borderRadius: '0.5rem', border: '1px solid var(--border-default)' }}>
+                      {[
+                        { id: 'all', label: `All (${generatedReports.length})` },
+                        { id: 'sensor', label: `Sensor (${sensorReports.length})` },
+                        { id: 'manual', label: `Manual (${manualReports.length})` },
+                      ].map((tab) => (
+                        <button
+                          key={tab.id}
+                          className={`btn ${activeReportSubTab === tab.id ? 'btn-primary' : 'btn-secondary'}`}
+                          style={{ fontSize: '0.775rem', padding: '0.35rem 0.75rem' }}
+                          onClick={() => setActiveReportSubTab(tab.id)}
+                        >
+                          {tab.label}
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      className="btn btn-secondary"
+                      style={{ fontSize: '0.825rem' }}
+                      onClick={fetchGeneratedReports}
+                      disabled={loadingGenerated}
+                    >
+                      <RefreshCw size={14} style={loadingGenerated ? { animation: 'spin 1s linear infinite' } : {}} /> Refresh
+                    </button>
+                  </div>
                 </div>
+
+                {loadingGenerated && generatedReports.length === 0 ? (
+                  <Loading message="Loading generated reports..." />
+                ) : (
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: activeReportSubTab === 'all' ? 'repeat(auto-fit, minmax(420px, 1fr))' : '1fr',
+                      gap: '1.5rem',
+                      marginBottom: '1.5rem',
+                    }}
+                  >
+                    {/* 1. Automatic / Sensor Attendance Reports */}
+                    {(activeReportSubTab === 'all' || activeReportSubTab === 'sensor') && (
+                      <div className="card" style={{ padding: '1.35rem' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem', marginBottom: '1rem', paddingBottom: '0.75rem', borderBottom: '1px solid var(--border-default)' }}>
+                          <div style={{ width: '2.25rem', height: '2.25rem', borderRadius: '0.5rem', background: 'rgba(6, 182, 212, 0.12)', color: '#0891b2', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            <Scan size={18} />
+                          </div>
+                          <div>
+                            <h3 style={{ fontSize: '1rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
+                              Automatic / Sensor Attendance Reports
+                            </h3>
+                            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                              Generated when Sensor Attendance is completed (`method = &quot;sensor&quot;`)
+                            </span>
+                          </div>
+                        </div>
+
+                        {sensorReports.length === 0 ? (
+                          <EmptyState
+                            icon={Scan}
+                            title="No Sensor Reports Yet"
+                            description="Start a sensor session and click Complete Attendance to auto-generate a Sensor Attendance Report."
+                          />
+                        ) : (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem' }}>
+                            {sensorReports.map(renderReportCard)}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* 2. Manual Attendance Reports */}
+                    {(activeReportSubTab === 'all' || activeReportSubTab === 'manual') && (
+                      <div className="card" style={{ padding: '1.35rem' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem', marginBottom: '1rem', paddingBottom: '0.75rem', borderBottom: '1px solid var(--border-default)' }}>
+                          <div style={{ width: '2.25rem', height: '2.25rem', borderRadius: '0.5rem', background: 'var(--primary-50)', color: 'var(--primary-600)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            <Edit3 size={18} />
+                          </div>
+                          <div>
+                            <h3 style={{ fontSize: '1rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
+                              Manual Attendance Reports
+                            </h3>
+                            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                              Generated when Manual Attendance is completed (`method = &quot;manual&quot;`)
+                            </span>
+                          </div>
+                        </div>
+
+                        {manualReports.length === 0 ? (
+                          <EmptyState
+                            icon={Edit3}
+                            title="No Manual Reports Yet"
+                            description="Open Manual Attendance, mark section students, and click Complete Attendance to auto-generate a report."
+                          />
+                        ) : (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem' }}>
+                            {manualReports.map(renderReportCard)}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {reportText && (
+                  <div className="card" style={{ padding: '1.25rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.625rem' }}>
+                      <span style={{ fontSize: '0.825rem', color: 'var(--text-muted)', fontWeight: 700 }}>
+                        {reportPreviewTitle || 'Report Preview'}
+                      </span>
+                      <button
+                        className="btn btn-secondary"
+                        style={{ fontSize: '0.75rem', padding: '0.25rem 0.6rem' }}
+                        onClick={() => setReportText('')}
+                      >
+                        Clear Preview
+                      </button>
+                    </div>
+                    <pre style={{ fontFamily: 'var(--font-mono)', fontSize: '0.8rem', whiteSpace: 'pre-wrap', color: 'var(--text-secondary)', lineHeight: 1.6, background: 'var(--bg-hover)', padding: '1rem', borderRadius: '0.375rem', border: '1px solid var(--border-default)', margin: 0 }}>{reportText}</pre>
+                  </div>
+                )}
               </div>
-              {reportText && (
-                <div className="card" style={{ padding: '1.25rem' }}>
-                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.5rem', fontWeight: 600 }}>Report Preview</div>
-                  <pre style={{ fontFamily: 'var(--font-mono)', fontSize: '0.8rem', whiteSpace: 'pre-wrap', color: 'var(--text-secondary)', lineHeight: 1.6, background: 'var(--bg-hover)', padding: '1rem', borderRadius: '0.375rem', border: '1px solid var(--border-default)' }}>{reportText}</pre>
-                </div>
-              )}
-            </div>
-          )}
+            )
+          })()}
 
           {/* ════ PROFILE ════ */}
           {activeTab === 'profile' && (

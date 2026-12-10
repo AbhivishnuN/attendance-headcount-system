@@ -1,3 +1,7 @@
+import csv
+import io
+import json
+import re
 from datetime import datetime, timezone
 from typing import Optional, List
 from fastapi import APIRouter, Depends, HTTPException, status, Query
@@ -20,6 +24,8 @@ from app.models import (
     VerificationLog,
     AttendanceCorrection,
     AttendanceIssueRequest,
+    ManualSectionAttendance,
+    GeneratedReport,
     SessionStatus,
     AttendanceStatus,
     VerificationStatus,
@@ -75,6 +81,125 @@ class IssueResolveRequest(BaseModel):
     teacher_remarks: str
 
 
+class ManualAttendanceEntry(BaseModel):
+    student_id: int
+    status: str  # "PRESENT", "ABSENT", "LATE"
+
+
+class BulkManualAttendanceRequest(BaseModel):
+    entries: List[ManualAttendanceEntry]
+    reason: Optional[str] = "Manual attendance roll call"
+
+
+class SectionManualAttendanceStudent(BaseModel):
+    slNo: int
+    rollNo: str
+    usn: str
+    name: str
+    status: str = "PRESENT"
+
+
+class SectionManualAttendanceRequest(BaseModel):
+    date: str
+    section: str
+    session_id: Optional[int] = None
+    subject_id: Optional[int] = None
+    subject_name: Optional[str] = None
+    complete_session: bool = True
+    students: List[SectionManualAttendanceStudent]
+
+
+class CompleteSensorRequest(BaseModel):
+    roster: Optional[List[dict]] = None
+
+
+def _serialize_generated_report(rep: GeneratedReport) -> dict:
+    try:
+        rows = json.loads(rep.rows_json) if rep.rows_json else []
+    except Exception:
+        rows = []
+    return {
+        "id": rep.id,
+        "session_id": rep.session_id,
+        "report_type": rep.report_type,
+        "section": rep.section,
+        "subject": rep.subject or "",
+        "date": rep.date,
+        "total_students": rep.total_students,
+        "present_count": rep.present_count,
+        "absent_count": rep.absent_count,
+        "ai_headcount": rep.ai_headcount,
+        "attendance_percentage": rep.attendance_percentage,
+        "filename": rep.filename,
+        "rows": rows,
+        "created_at": rep.created_at.isoformat() if rep.created_at else None,
+    }
+
+
+def _normalize_method(scan_method: Optional[ScanMethod]) -> str:
+    """Normalize backend ScanMethod enum to clean capture source ('sensor' or 'manual')."""
+    if scan_method in (ScanMethod.RFID_CARD, ScanMethod.STM32_SERIAL):
+        return "sensor"
+    return "manual"
+
+
+def _sanitize_filename_part(value: Optional[str], fallback: str = "item") -> str:
+    raw = (value or "").strip()
+    cleaned = re.sub(r"[^A-Za-z0-9._-]+", "_", raw).strip("_")
+    return cleaned or fallback
+
+
+def _build_report_filename(session: AttendanceSession, report_type: Optional[str]) -> str:
+    section_part = _sanitize_filename_part(session.class_obj.name if session.class_obj else None, "Class")
+    subject_raw = (
+        (session.subject.code if session.subject and session.subject.code else None)
+        or (session.subject.name if session.subject else None)
+    )
+    subject_part = _sanitize_filename_part(subject_raw, "Subject")
+    date_part = (session.start_time or datetime.now(timezone.utc)).strftime("%Y-%m-%d")
+
+    if report_type == "sensor":
+        return f"sensor_attendance_{section_part}_{subject_part}_{date_part}.csv"
+    if report_type == "manual":
+        return f"manual_attendance_{section_part}_{subject_part}_{date_part}.csv"
+    return f"attendance_session_{session.id}.csv"
+
+
+def _get_filtered_report_records(db: Session, session_id: int, report_type: str):
+    """Fetch attendance records for a session filtered by capture type ('sensor', 'manual', or 'all')."""
+    query = db.query(AttendanceRecord).filter(AttendanceRecord.session_id == session_id)
+    if report_type == "sensor":
+        records = (
+            query.filter(AttendanceRecord.scan_method.in_([ScanMethod.RFID_CARD, ScanMethod.STM32_SERIAL]))
+            .order_by(AttendanceRecord.timestamp.asc())
+            .all()
+        )
+    elif report_type == "manual":
+        records = (
+            query.filter(AttendanceRecord.scan_method == ScanMethod.MANUAL_OVERRIDE)
+            .order_by(AttendanceRecord.student_id.asc())
+            .all()
+        )
+    else:
+        records = query.order_by(AttendanceRecord.timestamp.asc()).all()
+    return records
+
+
+def _serialize_session(session: AttendanceSession) -> dict:
+    return {
+        "id": session.id,
+        "class_id": session.class_id,
+        "class_name": session.class_obj.name if session.class_obj else "Unknown Class",
+        "section": session.class_obj.section if session.class_obj else "",
+        "subject_id": session.subject_id,
+        "subject_name": session.subject.name if session.subject else "Unknown Subject",
+        "subject_code": session.subject.code if session.subject else "",
+        "room_no": session.room_no,
+        "start_time": session.start_time.isoformat() if session.start_time else None,
+        "status": session.status.value,
+    }
+
+
 # -------------------------------------------------------------
 # 1. Sessions Management
 # -------------------------------------------------------------
@@ -123,6 +248,7 @@ def start_session(
         "subject_id": new_session.subject_id,
         "start_time": new_session.start_time.isoformat(),
         "status": new_session.status.value,
+        "session": _serialize_session(new_session),
     }
 
 
@@ -142,15 +268,713 @@ def get_active_session(
 
     return {
         "active": True,
-        "session": {
-            "id": session.id,
-            "class_name": session.class_obj.name if session.class_obj else "Unknown Class",
-            "subject_name": session.subject.name if session.subject else "Unknown Subject",
-            "subject_code": session.subject.code if session.subject else "",
-            "room_no": session.room_no,
-            "start_time": session.start_time.isoformat() if session.start_time else None,
-            "status": session.status.value,
-        }
+        "session": _serialize_session(session),
+    }
+
+
+@router.get("/sessions/{session_id}/roster")
+def get_session_roster(
+    session_id: int,
+    teacher: Teacher = Depends(get_current_teacher),
+    db: Session = Depends(get_db)
+):
+    """
+    Returns the section's student roster for the session, merged with any existing
+    attendance records (Hardware/Scanned or Manual) so scanned students appear
+    automatically as Present and are never double-counted.
+    """
+    session = db.query(AttendanceSession).filter(AttendanceSession.id == session_id).first()
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found.")
+
+    cls = session.class_obj
+    sub = session.subject
+
+    students = (
+        db.query(Student)
+        .filter(Student.class_id == session.class_id, Student.is_active == True)
+        .order_by(Student.id.asc())
+        .all()
+    )
+
+    records = (
+        db.query(AttendanceRecord)
+        .filter(AttendanceRecord.session_id == session_id)
+        .all()
+    )
+    rec_by_student = {r.student_id: r for r in records}
+
+    roster = []
+    for idx, stu in enumerate(students, start=1):
+        rec = rec_by_student.get(stu.id)
+        is_hw = bool(rec and rec.scan_method in (ScanMethod.RFID_CARD, ScanMethod.STM32_SERIAL))
+        roster.append({
+            "sl_no": idx,
+            "student_id": stu.id,
+            "name": stu.name,
+            "roll_no": stu.roll_no,
+            "usn": stu.usn,
+            "rfid_uid": stu.rfid_uid,
+            "section": stu.section,
+            "status": rec.status.value if rec else AttendanceStatus.ABSENT.value,
+            "method": "sensor" if is_hw else "manual",
+            "scan_method": rec.scan_method.value if rec else None,
+            "is_hardware_scanned": is_hw,
+            "is_saved": bool(rec),
+            "record_id": rec.id if rec else None,
+            "timestamp": rec.timestamp.isoformat() if rec and rec.timestamp else None,
+        })
+
+    present_count = sum(1 for item in roster if item["status"] == "PRESENT")
+    absent_count = sum(1 for item in roster if item["status"] == "ABSENT")
+
+    return {
+        "session_id": session.id,
+        "class_id": session.class_id,
+        "class_name": cls.name if cls else "Unknown Class",
+        "section": cls.section if cls else "",
+        "subject_id": session.subject_id,
+        "subject_code": sub.code if sub else "",
+        "subject_name": sub.name if sub else "Unknown Subject",
+        "room_no": session.room_no,
+        "start_time": session.start_time.isoformat() if session.start_time else None,
+        "total_students": len(roster),
+        "present_count": present_count,
+        "absent_count": absent_count,
+        "roster": roster,
+    }
+
+
+@router.post("/sessions/{session_id}/manual-attendance")
+def save_manual_attendance(
+    session_id: int,
+    payload: BulkManualAttendanceRequest,
+    teacher: Teacher = Depends(get_current_teacher),
+    db: Session = Depends(get_db)
+):
+    """
+    Saves manual attendance entries for the session into AttendanceRecord.
+    Preserves existing hardware-scanned records when status is unchanged so
+    scanned students are never double-counted or downgraded.
+    """
+    session = db.query(AttendanceSession).filter(AttendanceSession.id == session_id).first()
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found.")
+
+    existing_records = (
+        db.query(AttendanceRecord)
+        .filter(AttendanceRecord.session_id == session_id)
+        .all()
+    )
+    existing_map = {r.student_id: r for r in existing_records}
+
+    valid_student_ids = {
+        s.id
+        for s in db.query(Student.id).filter(Student.is_active == True).all()
+    }
+
+    now = datetime.now(timezone.utc)
+    created_count = 0
+    updated_count = 0
+    preserved_count = 0
+
+    for entry in payload.entries:
+        if entry.student_id not in valid_student_ids:
+            continue
+
+        status_upper = (entry.status or "ABSENT").strip().upper()
+        try:
+            new_status = AttendanceStatus(status_upper)
+        except ValueError:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Invalid status '{entry.status}'. Allowed: PRESENT, ABSENT, LATE",
+            )
+
+        existing = existing_map.get(entry.student_id)
+        if existing:
+            if existing.status == new_status:
+                preserved_count += 1
+                continue
+
+            prev_status = existing.status.value
+            correction = AttendanceCorrection(
+                record_id=existing.id,
+                session_id=session.id,
+                student_id=entry.student_id,
+                corrected_by_user_id=teacher.user_id,
+                previous_status=prev_status,
+                new_status=new_status.value,
+                reason=(payload.reason or "Manual attendance update").strip(),
+            )
+            db.add(correction)
+
+            existing.status = new_status
+            existing.scan_method = ScanMethod.MANUAL_OVERRIDE
+            existing.verification_status = (
+                VerificationStatus.VERIFIED
+                if new_status == AttendanceStatus.PRESENT
+                else VerificationStatus.PENDING
+            )
+            existing.timestamp = now
+            updated_count += 1
+        else:
+            rec = AttendanceRecord(
+                session_id=session.id,
+                student_id=entry.student_id,
+                timestamp=now,
+                status=new_status,
+                verification_status=(
+                    VerificationStatus.VERIFIED
+                    if new_status == AttendanceStatus.PRESENT
+                    else VerificationStatus.PENDING
+                ),
+                scan_method=ScanMethod.MANUAL_OVERRIDE,
+                is_archived=False,
+            )
+            db.add(rec)
+            existing_map[entry.student_id] = rec
+            created_count += 1
+
+    db.commit()
+
+    present_count = (
+        db.query(AttendanceRecord)
+        .filter(
+            AttendanceRecord.session_id == session.id,
+            AttendanceRecord.status == AttendanceStatus.PRESENT,
+        )
+        .count()
+    )
+    absent_count = (
+        db.query(AttendanceRecord)
+        .filter(
+            AttendanceRecord.session_id == session.id,
+            AttendanceRecord.status == AttendanceStatus.ABSENT,
+        )
+        .count()
+    )
+
+    return {
+        "message": f"Manual attendance saved: {present_count} Present, {absent_count} Absent.",
+        "session_id": session.id,
+        "present_count": present_count,
+        "absent_count": absent_count,
+        "created_count": created_count,
+        "updated_count": updated_count,
+        "preserved_count": preserved_count,
+    }
+
+
+@router.post("/attendance/manual-section")
+def submit_manual_section_attendance(
+    payload: SectionManualAttendanceRequest,
+    teacher: Teacher = Depends(get_current_teacher),
+    db: Session = Depends(get_db)
+):
+    """
+    Saves section-wise manual attendance (date, section, and student statuses)
+    for sections A-L from the frontend roster. Upserts by (date, section, usn).
+    """
+    date_str = (payload.date or "").strip()
+    if not date_str:
+        raise HTTPException(status_code=400, detail="Attendance date is required.")
+
+    section_str = (payload.section or "").strip().upper()
+    if section_str not in set("ABCDEFGHIJKL"):
+        raise HTTPException(status_code=400, detail="Invalid section. Must be A through L.")
+
+    if not payload.students:
+        raise HTTPException(status_code=400, detail="Student attendance list cannot be empty.")
+
+    session_id = payload.session_id
+    session_obj = None
+    if session_id is not None:
+        session_obj = db.query(AttendanceSession).filter(AttendanceSession.id == session_id).first()
+        if not session_obj:
+            session_id = None
+
+    # Resolve Class ("CSE A" .. "CSE L") and optional Subject for session completion
+    class_name = f"CSE {section_str}"
+    cls_obj = (
+        db.query(Class)
+        .filter((Class.name == class_name) | (Class.section == section_str))
+        .order_by(Class.id.asc())
+        .first()
+    )
+    if not cls_obj:
+        cls_obj = Class(name=class_name, department="CSE", semester=3, section=section_str, is_active=True)
+        db.add(cls_obj)
+        db.flush()
+
+    sub_obj = None
+    if payload.subject_id:
+        sub_obj = db.query(Subject).filter(Subject.id == payload.subject_id).first()
+    if not sub_obj and session_obj and session_obj.subject:
+        sub_obj = session_obj.subject
+    if not sub_obj:
+        sub_obj = db.query(Subject).filter(Subject.is_active == True).order_by(Subject.id.asc()).first()
+    if not sub_obj:
+        sub_obj = Subject(code="MANUAL", name="Manual Roll Call", department="CSE", semester=3, is_active=True)
+        db.add(sub_obj)
+        db.flush()
+
+    now = datetime.now(timezone.utc)
+
+    # Mark active session COMPLETED or create a new completed session record
+    if not session_obj:
+        session_obj = AttendanceSession(
+            class_id=cls_obj.id,
+            subject_id=sub_obj.id,
+            teacher_id=teacher.id,
+            start_time=now,
+            end_time=now,
+            status=SessionStatus.COMPLETED if payload.complete_session else SessionStatus.ACTIVE,
+            room_no="Classroom",
+            is_archived=False,
+        )
+        db.add(session_obj)
+        db.flush()
+        db.add(TeacherSessionRecord(
+            session_id=session_obj.id,
+            teacher_id=teacher.id,
+            check_in_time=now,
+            check_out_time=now if payload.complete_session else None,
+            is_archived=False,
+        ))
+    else:
+        if payload.complete_session:
+            session_obj.status = SessionStatus.COMPLETED
+            session_obj.end_time = now
+            t_rec = db.query(TeacherSessionRecord).filter(TeacherSessionRecord.session_id == session_obj.id).first()
+            if t_rec:
+                t_rec.check_out_time = now
+
+    session_id = session_obj.id
+
+    existing_rows = (
+        db.query(ManualSectionAttendance)
+        .filter(
+            ManualSectionAttendance.date == date_str,
+            ManualSectionAttendance.section == section_str,
+        )
+        .all()
+    )
+    existing_by_usn = {row.usn.strip().upper(): row for row in existing_rows}
+
+    # Build lookup for DB students in this class to keep AttendanceRecord synced
+    db_students = db.query(Student).filter(Student.class_id == cls_obj.id, Student.is_active == True).all()
+    db_by_key = {}
+    for db_stu in db_students:
+        if db_stu.usn:
+            db_by_key[db_stu.usn.strip().upper()] = db_stu
+        if db_stu.roll_no:
+            db_by_key[db_stu.roll_no.strip().upper()] = db_stu
+        if db_stu.name:
+            db_by_key[db_stu.name.strip().upper()] = db_stu
+
+    existing_att_recs = {
+        r.student_id: r
+        for r in db.query(AttendanceRecord).filter(AttendanceRecord.session_id == session_id).all()
+    }
+
+    created_count = 0
+    updated_count = 0
+    present_count = 0
+    absent_count = 0
+    report_rows = []
+    ts_formatted = now.strftime("%Y-%m-%d %H:%M:%S")
+
+    for stu in payload.students:
+        status_upper = (stu.status or "PRESENT").strip().upper()
+        try:
+            att_status = AttendanceStatus(status_upper)
+        except ValueError:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Invalid status '{stu.status}' for {stu.usn}. Allowed: PRESENT, ABSENT, LATE",
+            )
+
+        if att_status == AttendanceStatus.PRESENT:
+            present_count += 1
+        elif att_status == AttendanceStatus.ABSENT:
+            absent_count += 1
+
+        usn_key = stu.usn.strip().upper()
+        existing = existing_by_usn.get(usn_key)
+        if existing:
+            existing.sl_no = stu.slNo
+            existing.roll_no = stu.rollNo.strip()
+            existing.student_name = stu.name.strip()
+            existing.status = att_status
+            existing.teacher_id = teacher.id
+            existing.session_id = session_id
+            existing.submitted_at = now
+            updated_count += 1
+        else:
+            rec = ManualSectionAttendance(
+                date=date_str,
+                section=section_str,
+                sl_no=stu.slNo,
+                roll_no=stu.rollNo.strip(),
+                usn=stu.usn.strip(),
+                student_name=stu.name.strip(),
+                status=att_status,
+                teacher_id=teacher.id,
+                session_id=session_id,
+                submitted_at=now,
+            )
+            db.add(rec)
+            existing_by_usn[usn_key] = rec
+            created_count += 1
+
+        # Sync into AttendanceRecord when student row exists in DB
+        matched_db_stu = (
+            db_by_key.get(usn_key)
+            or db_by_key.get(stu.rollNo.strip().upper())
+            or db_by_key.get(stu.name.strip().upper())
+        )
+        if matched_db_stu:
+            att_rec = existing_att_recs.get(matched_db_stu.id)
+            if att_rec:
+                att_rec.status = att_status
+                att_rec.scan_method = ScanMethod.MANUAL_OVERRIDE
+                att_rec.verification_status = (
+                    VerificationStatus.VERIFIED if att_status == AttendanceStatus.PRESENT else VerificationStatus.PENDING
+                )
+                att_rec.timestamp = now
+            else:
+                att_rec = AttendanceRecord(
+                    session_id=session_id,
+                    student_id=matched_db_stu.id,
+                    timestamp=now,
+                    status=att_status,
+                    verification_status=(
+                        VerificationStatus.VERIFIED if att_status == AttendanceStatus.PRESENT else VerificationStatus.PENDING
+                    ),
+                    scan_method=ScanMethod.MANUAL_OVERRIDE,
+                    is_archived=False,
+                )
+                db.add(att_rec)
+                existing_att_recs[matched_db_stu.id] = att_rec
+
+        report_rows.append({
+            "sl_no": stu.slNo,
+            "roll_no": stu.rollNo.strip(),
+            "usn": stu.usn.strip(),
+            "name": stu.name.strip(),
+            "status": att_status.value,
+            "timestamp": ts_formatted,
+            "method": "manual",
+        })
+
+    # Determine subject display & filename for GeneratedReport
+    subject_label = (payload.subject_name or "").strip()
+    subject_code_for_file = "Manual"
+    if payload.subject_id and sub_obj:
+        subject_label = f"{sub_obj.code} - {sub_obj.name}" if sub_obj.code != sub_obj.name else sub_obj.name
+        subject_code_for_file = sub_obj.code or sub_obj.name
+    elif subject_label:
+        subject_code_for_file = subject_label.split(" - ")[0]
+
+    total_count = len(payload.students)
+    att_pct = f"{round((present_count / total_count) * 100, 1)}" if total_count > 0 else "0.0"
+    section_part = _sanitize_filename_part(class_name, f"CSE_{section_str}")
+    subject_part = _sanitize_filename_part(subject_code_for_file, "Manual")
+    date_part = _sanitize_filename_part(date_str, now.strftime("%Y-%m-%d"))
+    filename = f"manual_attendance_{section_part}_{subject_part}_{date_part}.csv"
+
+    generated_report = GeneratedReport(
+        session_id=session_id,
+        teacher_id=teacher.id,
+        report_type="manual",
+        section=class_name,
+        subject=subject_label,
+        date=date_str,
+        total_students=total_count,
+        present_count=present_count,
+        absent_count=absent_count,
+        ai_headcount=None,
+        attendance_percentage=att_pct,
+        filename=filename,
+        rows_json=json.dumps(report_rows),
+    )
+    db.add(generated_report)
+    db.commit()
+    db.refresh(generated_report)
+
+    return {
+        "message": f"Attendance completed for {class_name} ({date_str}): {present_count} Present, {absent_count} Absent.",
+        "session_id": session_id,
+        "date": date_str,
+        "section": section_str,
+        "total_count": total_count,
+        "present_count": present_count,
+        "absent_count": absent_count,
+        "created_count": created_count,
+        "updated_count": updated_count,
+        "report": _serialize_generated_report(generated_report),
+    }
+
+
+@router.post("/sessions/{session_id}/complete-sensor")
+def complete_sensor_attendance(
+    session_id: int,
+    payload: Optional[CompleteSensorRequest] = None,
+    teacher: Teacher = Depends(get_current_teacher),
+    db: Session = Depends(get_db)
+):
+    """
+    Completes an active Sensor Attendance session:
+    1. Marks session COMPLETED so no further scans are accepted.
+    2. Finalizes hardware-scanned students as PRESENT ('sensor') and records
+       remaining unscanned section students as ABSENT ('sensor').
+    3. Automatically generates & persists a Sensor Attendance Report.
+    """
+    session = db.query(AttendanceSession).filter(AttendanceSession.id == session_id).first()
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found.")
+    if session.teacher_id != teacher.id:
+        raise HTTPException(status_code=403, detail="You do not own this session.")
+
+    now = datetime.now(timezone.utc)
+    session.status = SessionStatus.COMPLETED
+    session.end_time = now
+
+    t_rec = db.query(TeacherSessionRecord).filter(TeacherSessionRecord.session_id == session.id).first()
+    if t_rec:
+        t_rec.check_out_time = now
+
+    # Disable any session-specific headcount timer
+    timer = db.query(HeadcountTimerSetting).filter(HeadcountTimerSetting.session_id == session.id).first()
+    if timer:
+        timer.is_enabled = False
+
+    # Existing attendance records in this session
+    existing_recs = db.query(AttendanceRecord).filter(AttendanceRecord.session_id == session.id).all()
+    rec_by_student_id = {r.student_id: r for r in existing_recs}
+
+    # Fetch section students from DB
+    db_students = (
+        db.query(Student)
+        .filter(Student.class_id == session.class_id, Student.is_active == True)
+        .order_by(Student.id.asc())
+        .all()
+    )
+
+    report_rows = []
+    seen_rec_ids = set()
+
+    if db_students:
+        for idx, stu in enumerate(db_students, start=1):
+            rec = rec_by_student_id.get(stu.id)
+            if rec:
+                seen_rec_ids.add(rec.id)
+                is_sensor_present = rec.status == AttendanceStatus.PRESENT and rec.scan_method in (
+                    ScanMethod.RFID_CARD,
+                    ScanMethod.STM32_SERIAL,
+                )
+                status_val = AttendanceStatus.PRESENT.value if is_sensor_present else rec.status.value
+                t_str = rec.timestamp.strftime("%Y-%m-%d %H:%M:%S") if (rec.timestamp and status_val == "PRESENT") else "-"
+            else:
+                # Record unscanned student as ABSENT for finalized sensor report
+                absent_rec = AttendanceRecord(
+                    session_id=session.id,
+                    student_id=stu.id,
+                    timestamp=now,
+                    status=AttendanceStatus.ABSENT,
+                    verification_status=VerificationStatus.PENDING,
+                    scan_method=ScanMethod.RFID_CARD,
+                    is_archived=False,
+                )
+                db.add(absent_rec)
+                db.flush()
+                seen_rec_ids.add(absent_rec.id)
+                status_val = AttendanceStatus.ABSENT.value
+                t_str = "-"
+
+            tag_or_usn = (
+                (stu.usn if stu.usn else None)
+                or (stu.rfid_uid if stu.rfid_uid else None)
+                or stu.student_id
+                or stu.roll_no
+            )
+            report_rows.append({
+                "sl_no": idx,
+                "usn_or_tag": tag_or_usn,
+                "name": stu.name,
+                "status": status_val,
+                "timestamp": t_str,
+                "method": "sensor",
+            })
+
+        # Include any extra sensor-scanned student outside section roster
+        extra_idx = len(report_rows)
+        for rec in existing_recs:
+            if rec.id not in seen_rec_ids and rec.scan_method in (ScanMethod.RFID_CARD, ScanMethod.STM32_SERIAL):
+                extra_idx += 1
+                stu = rec.student
+                tag_or_usn = (
+                    (stu.usn if stu and stu.usn else None)
+                    or (stu.rfid_uid if stu and stu.rfid_uid else None)
+                    or (stu.student_id if stu else None)
+                    or (stu.roll_no if stu else "-")
+                )
+                report_rows.append({
+                    "sl_no": extra_idx,
+                    "usn_or_tag": tag_or_usn,
+                    "name": stu.name if stu else "Unknown",
+                    "status": rec.status.value,
+                    "timestamp": rec.timestamp.strftime("%Y-%m-%d %H:%M:%S") if rec.timestamp else "-",
+                    "method": "sensor",
+                })
+    else:
+        # Fallback to provided section roster (or scanned records only) when DB has no students seeded for this section
+        scanned_by_key = {}
+        for rec in existing_recs:
+            if rec.scan_method in (ScanMethod.RFID_CARD, ScanMethod.STM32_SERIAL):
+                stu = rec.student
+                if stu:
+                    for key in (stu.usn, stu.rfid_uid, stu.student_id, stu.roll_no, stu.name):
+                        if key:
+                            scanned_by_key[key.strip().upper()] = (rec, stu)
+
+        fallback_roster = (payload.roster if payload and payload.roster else None) or []
+        used_rec_ids = set()
+        for idx, item in enumerate(fallback_roster, start=1):
+            match = None
+            for k in (item.get("usn"), item.get("rollNo"), item.get("name")):
+                if k and k.strip().upper() in scanned_by_key:
+                    match = scanned_by_key[k.strip().upper()]
+                    break
+            if match:
+                rec, stu = match
+                used_rec_ids.add(rec.id)
+                report_rows.append({
+                    "sl_no": item.get("slNo", idx),
+                    "usn_or_tag": item.get("usn") or stu.student_id or stu.roll_no,
+                    "name": item.get("name") or stu.name,
+                    "status": rec.status.value,
+                    "timestamp": rec.timestamp.strftime("%Y-%m-%d %H:%M:%S") if rec.timestamp else "-",
+                    "method": "sensor",
+                })
+            else:
+                report_rows.append({
+                    "sl_no": item.get("slNo", idx),
+                    "usn_or_tag": item.get("usn") or item.get("rollNo") or "-",
+                    "name": item.get("name") or "Unknown",
+                    "status": "ABSENT",
+                    "timestamp": "-",
+                    "method": "sensor",
+                })
+
+        extra_idx = len(report_rows)
+        for rec in existing_recs:
+            if rec.id not in used_rec_ids and rec.scan_method in (ScanMethod.RFID_CARD, ScanMethod.STM32_SERIAL):
+                extra_idx += 1
+                stu = rec.student
+                tag_or_usn = (
+                    (stu.usn if stu and stu.usn else None)
+                    or (stu.rfid_uid if stu and stu.rfid_uid else None)
+                    or (stu.student_id if stu else None)
+                    or (stu.roll_no if stu else "-")
+                )
+                report_rows.append({
+                    "sl_no": extra_idx,
+                    "usn_or_tag": tag_or_usn,
+                    "name": stu.name if stu else "Unknown",
+                    "status": rec.status.value,
+                    "timestamp": rec.timestamp.strftime("%Y-%m-%d %H:%M:%S") if rec.timestamp else "-",
+                    "method": "sensor",
+                })
+
+    # Latest AI headcount if recorded
+    latest_hc = (
+        db.query(HeadcountRecord)
+        .filter(HeadcountRecord.session_id == session.id)
+        .order_by(HeadcountRecord.timestamp.desc())
+        .first()
+    )
+    ai_headcount = latest_hc.detected_count if latest_hc else None
+
+    total_students = len(report_rows)
+    present_count = sum(1 for r in report_rows if r["status"] == "PRESENT")
+    absent_count = sum(1 for r in report_rows if r["status"] == "ABSENT")
+    att_pct = f"{round((present_count / total_students) * 100, 1)}" if total_students > 0 else "0.0"
+
+    class_label = session.class_obj.name if session.class_obj else "Unknown Class"
+    sub_code = session.subject.code if session.subject and session.subject.code else ""
+    sub_name = session.subject.name if session.subject else "Unknown Subject"
+    subject_label = f"{sub_code} - {sub_name}" if sub_code and sub_code != sub_name else sub_name
+    date_str = (session.start_time or now).strftime("%Y-%m-%d")
+    filename = _build_report_filename(session, "sensor")
+
+    generated_report = GeneratedReport(
+        session_id=session.id,
+        teacher_id=teacher.id,
+        report_type="sensor",
+        section=class_label,
+        subject=subject_label,
+        date=date_str,
+        total_students=total_students,
+        present_count=present_count,
+        absent_count=absent_count,
+        ai_headcount=ai_headcount,
+        attendance_percentage=att_pct,
+        filename=filename,
+        rows_json=json.dumps(report_rows),
+    )
+    db.add(generated_report)
+    db.commit()
+    db.refresh(generated_report)
+
+    return {
+        "message": f"Sensor attendance completed for {class_label}: {present_count} Present, {absent_count} Absent.",
+        "session_id": session.id,
+        "report": _serialize_generated_report(generated_report),
+    }
+
+
+@router.get("/attendance/manual-section")
+def get_manual_section_attendance(
+    date: str = Query(..., description="Attendance date in YYYY-MM-DD"),
+    section: str = Query(..., description="Section letter A-L"),
+    teacher: Teacher = Depends(get_current_teacher),
+    db: Session = Depends(get_db)
+):
+    """Fetches previously submitted manual attendance for a given date and section."""
+    date_str = date.strip()
+    section_str = section.strip().upper()
+    if section_str not in set("ABCDEFGHIJKL"):
+        raise HTTPException(status_code=400, detail="Invalid section. Must be A through L.")
+
+    rows = (
+        db.query(ManualSectionAttendance)
+        .filter(
+            ManualSectionAttendance.date == date_str,
+            ManualSectionAttendance.section == section_str,
+        )
+        .order_by(ManualSectionAttendance.sl_no.asc())
+        .all()
+    )
+
+    return {
+        "date": date_str,
+        "section": section_str,
+        "total_count": len(rows),
+        "present_count": sum(1 for r in rows if r.status == AttendanceStatus.PRESENT),
+        "absent_count": sum(1 for r in rows if r.status == AttendanceStatus.ABSENT),
+        "records": [
+            {
+                "slNo": r.sl_no,
+                "rollNo": r.roll_no,
+                "usn": r.usn,
+                "name": r.student_name,
+                "status": r.status.value,
+                "submitted_at": r.submitted_at.isoformat() if r.submitted_at else None,
+            }
+            for r in rows
+        ],
     }
 
 
@@ -184,6 +1008,7 @@ def get_session_attendance(
             "status": r.status.value,
             "verification_status": r.verification_status.value,
             "scan_method": r.scan_method.value,
+            "method": _normalize_method(r.scan_method),
             "timestamp": r.timestamp.isoformat() if r.timestamp else None,
         })
 
@@ -246,7 +1071,10 @@ def process_scan(
 
     # Rule 2: Check student exists
     student = db.query(Student).filter(
-        (Student.student_id.ilike(raw_id)) | (Student.roll_no.ilike(raw_id))
+        (Student.student_id.ilike(raw_id))
+        | (Student.roll_no.ilike(raw_id))
+        | (Student.usn.ilike(raw_id))
+        | (Student.rfid_uid.ilike(raw_id))
     ).first()
 
     if not student:
@@ -255,20 +1083,42 @@ def process_scan(
             detail=f"Scan rejected: Unknown card ID '{raw_id}'. No student registered with this identifier.",
         )
 
-    # Rule 4: Reject duplicate scan
+    # Rule 4: Reject duplicate scan (if already PRESENT/LATE; upgrade if marked ABSENT manually)
     existing_rec = db.query(AttendanceRecord).filter(
         AttendanceRecord.session_id == session.id,
         AttendanceRecord.student_id == student.id,
     ).first()
 
+    now = datetime.now(timezone.utc)
     if existing_rec:
+        if existing_rec.status == AttendanceStatus.ABSENT:
+            existing_rec.status = AttendanceStatus.PRESENT
+            existing_rec.verification_status = VerificationStatus.VERIFIED
+            existing_rec.scan_method = ScanMethod.RFID_CARD
+            existing_rec.timestamp = now
+            db.commit()
+            db.refresh(existing_rec)
+            return {
+                "status": "SUCCESS",
+                "message": f"Attendance marked for {student.name}",
+                "record": {
+                    "record_id": existing_rec.id,
+                    "student_id": student.id,
+                    "roll_no": student.roll_no,
+                    "card_id": student.student_id,
+                    "name": student.name,
+                    "status": existing_rec.status.value,
+                    "verification_status": existing_rec.verification_status.value,
+                    "scan_method": existing_rec.scan_method.value,
+                    "timestamp": existing_rec.timestamp.isoformat(),
+                },
+            }
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=f"Duplicate scan: Student {student.name} ({student.roll_no}) already marked present at {existing_rec.timestamp.strftime('%H:%M:%S')}.",
         )
 
     # Create Attendance Record
-    now = datetime.now(timezone.utc)
     new_record = AttendanceRecord(
         session_id=session.id,
         student_id=student.id,
@@ -513,55 +1363,297 @@ def review_verification_log(
 
 
 # -------------------------------------------------------------
-# 6. Reports (Copy & CSV Export)
+# 6. Reports (Summary, Copy & CSV Export — Sensor vs Manual)
 # -------------------------------------------------------------
-@router.get("/reports/copy")
-def copy_attendance_report(
+@router.get("/reports/summary")
+def get_report_summary(
     session_id: int,
     teacher: Teacher = Depends(get_current_teacher),
     db: Session = Depends(get_db)
 ):
-    """Formats attendance for direct 1-click clipboard copying."""
+    """Returns separate counts and filenames for Sensor vs Manual records in a session."""
     session = db.query(AttendanceSession).filter(AttendanceSession.id == session_id).first()
     if not session:
         raise HTTPException(status_code=404, detail="Session not found.")
 
-    records = db.query(AttendanceRecord).filter(AttendanceRecord.session_id == session_id).all()
-    lines = [
-        f"Session Attendance: {session.class_obj.name if session.class_obj else 'Class'} - {session.subject.name if session.subject else 'Subject'}",
-        f"Date: {session.start_time.strftime('%Y-%m-%d %H:%M')}",
-        "Roll No\tName\tStatus\tTime",
-    ]
-    for r in records:
-        stu = r.student
-        t_str = r.timestamp.strftime("%H:%M:%S") if r.timestamp else "-"
-        lines.append(f"{stu.roll_no if stu else '-'}\t{stu.name if stu else '-'}\t{r.status.value}\t{t_str}")
+    sensor_recs = _get_filtered_report_records(db, session_id, "sensor")
+    manual_recs = _get_filtered_report_records(db, session_id, "manual")
 
-    return {"report_text": "\n".join(lines)}
+    return {
+        "session_id": session.id,
+        "class_name": session.class_obj.name if session.class_obj else "Class",
+        "subject_code": session.subject.code if session.subject else "",
+        "subject_name": session.subject.name if session.subject else "Subject",
+        "start_time": session.start_time.isoformat() if session.start_time else None,
+        "sensor": {
+            "total": len(sensor_recs),
+            "present": sum(1 for r in sensor_recs if r.status == AttendanceStatus.PRESENT),
+            "absent": sum(1 for r in sensor_recs if r.status == AttendanceStatus.ABSENT),
+            "filename": _build_report_filename(session, "sensor"),
+        },
+        "manual": {
+            "total": len(manual_recs),
+            "present": sum(1 for r in manual_recs if r.status == AttendanceStatus.PRESENT),
+            "absent": sum(1 for r in manual_recs if r.status == AttendanceStatus.ABSENT),
+            "filename": _build_report_filename(session, "manual"),
+        },
+    }
+
+
+@router.get("/reports/copy")
+def copy_attendance_report(
+    session_id: int,
+    type: Optional[str] = Query(default=None, description="Filter report by 'sensor' or 'manual'"),
+    teacher: Teacher = Depends(get_current_teacher),
+    db: Session = Depends(get_db)
+):
+    """Formats attendance for direct 1-click clipboard copying, separated by sensor vs manual."""
+    session = db.query(AttendanceSession).filter(AttendanceSession.id == session_id).first()
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found.")
+
+    report_type = (type or "all").strip().lower()
+    if report_type not in ("all", "sensor", "manual"):
+        raise HTTPException(status_code=400, detail="Invalid report type. Use 'sensor' or 'manual'.")
+
+    records = _get_filtered_report_records(db, session_id, report_type)
+    class_label = session.class_obj.name if session.class_obj else "Class"
+    sub_code = session.subject.code if session.subject and session.subject.code else ""
+    sub_name = session.subject.name if session.subject else "Subject"
+    subject_label = f"{sub_code} - {sub_name}" if sub_code and sub_code != sub_name else sub_name
+    date_label = session.start_time.strftime("%Y-%m-%d %H:%M") if session.start_time else "N/A"
+    filename = _build_report_filename(session, report_type)
+
+    if report_type == "sensor":
+        lines = [
+            f"Automatic / Sensor Attendance Report: {class_label} | {subject_label}",
+            f"Session #{session.id} | Date: {date_label} | Total Recorded: {len(records)}",
+            "Sl. No.\tStudent Name\tUSN/Tag ID\tStatus\tTimestamp\tMethod",
+        ]
+        for idx, r in enumerate(records, start=1):
+            stu = r.student
+            tag_or_usn = (
+                (stu.usn if stu and stu.usn else None)
+                or (stu.rfid_uid if stu and stu.rfid_uid else None)
+                or (stu.student_id if stu else None)
+                or (stu.roll_no if stu else "-")
+            )
+            t_str = r.timestamp.strftime("%Y-%m-%d %H:%M:%S") if r.timestamp else "-"
+            lines.append(f"{idx}\t{stu.name if stu else '-'}\t{tag_or_usn}\t{r.status.value}\t{t_str}\tsensor")
+    elif report_type == "manual":
+        present_cnt = sum(1 for r in records if r.status == AttendanceStatus.PRESENT)
+        absent_cnt = sum(1 for r in records if r.status == AttendanceStatus.ABSENT)
+        lines = [
+            f"Manual Attendance Report: {class_label} | {subject_label}",
+            f"Session #{session.id} | Date: {date_label} | Present: {present_cnt} | Absent: {absent_cnt}",
+            "Sl. No.\tStudent Name\tStatus\tTimestamp\tMethod",
+        ]
+        for idx, r in enumerate(records, start=1):
+            stu = r.student
+            t_str = r.timestamp.strftime("%Y-%m-%d %H:%M:%S") if r.timestamp else "-"
+            lines.append(f"{idx}\t{stu.name if stu else '-'}\t{r.status.value}\t{t_str}\tmanual")
+    else:
+        lines = [
+            f"Session Attendance: {class_label} - {sub_name}",
+            f"Date: {date_label}",
+            "Roll No\tName\tStatus\tTime",
+        ]
+        for r in records:
+            stu = r.student
+            t_str = r.timestamp.strftime("%H:%M:%S") if r.timestamp else "-"
+            lines.append(f"{stu.roll_no if stu else '-'}\t{stu.name if stu else '-'}\t{r.status.value}\t{t_str}")
+
+    return {
+        "report_text": "\n".join(lines),
+        "type": report_type,
+        "count": len(records),
+        "present_count": sum(1 for r in records if r.status == AttendanceStatus.PRESENT),
+        "absent_count": sum(1 for r in records if r.status == AttendanceStatus.ABSENT),
+        "filename": filename,
+    }
 
 
 @router.get("/reports/csv", response_class=PlainTextResponse)
 def export_attendance_csv(
     session_id: int,
+    type: Optional[str] = Query(default=None, description="Filter CSV by 'sensor' or 'manual'"),
     teacher: Teacher = Depends(get_current_teacher),
     db: Session = Depends(get_db)
 ):
-    """Exports session attendance as downloadable CSV."""
+    """Exports session attendance as downloadable CSV, separated by sensor vs manual."""
     session = db.query(AttendanceSession).filter(AttendanceSession.id == session_id).first()
     if not session:
         raise HTTPException(status_code=404, detail="Session not found.")
 
-    records = db.query(AttendanceRecord).filter(AttendanceRecord.session_id == session_id).all()
-    lines = ["Roll No,Student ID,Name,Status,Verification,Scan Method,Timestamp"]
-    for r in records:
-        stu = r.student
-        t_str = r.timestamp.strftime("%Y-%m-%d %H:%M:%S") if r.timestamp else ""
-        lines.append(f"{stu.roll_no if stu else ''},{stu.student_id if stu else ''},{stu.name if stu else ''},{r.status.value},{r.verification_status.value},{r.scan_method.value},{t_str}")
+    report_type = (type or "all").strip().lower()
+    if report_type not in ("all", "sensor", "manual"):
+        raise HTTPException(status_code=400, detail="Invalid report type. Use 'sensor' or 'manual'.")
+
+    records = _get_filtered_report_records(db, session_id, report_type)
+    filename = _build_report_filename(session, report_type)
+
+    buf = io.StringIO()
+    writer = csv.writer(buf, lineterminator="\n")
+
+    if report_type == "sensor":
+        writer.writerow(["Sl. No.", "Student Name", "USN/Tag ID", "Status", "Timestamp", "Method"])
+        for idx, r in enumerate(records, start=1):
+            stu = r.student
+            tag_or_usn = (
+                (stu.usn if stu and stu.usn else None)
+                or (stu.rfid_uid if stu and stu.rfid_uid else None)
+                or (stu.student_id if stu else None)
+                or (stu.roll_no if stu else "")
+            )
+            t_str = r.timestamp.strftime("%Y-%m-%d %H:%M:%S") if r.timestamp else ""
+            writer.writerow([idx, stu.name if stu else "", tag_or_usn, r.status.value, t_str, "sensor"])
+    elif report_type == "manual":
+        writer.writerow(["Sl. No.", "Student Name", "Status", "Timestamp", "Method"])
+        for idx, r in enumerate(records, start=1):
+            stu = r.student
+            t_str = r.timestamp.strftime("%Y-%m-%d %H:%M:%S") if r.timestamp else ""
+            writer.writerow([idx, stu.name if stu else "", r.status.value, t_str, "manual"])
+    else:
+        writer.writerow(["Roll No", "Student ID", "Name", "Status", "Verification", "Scan Method", "Timestamp"])
+        for r in records:
+            stu = r.student
+            t_str = r.timestamp.strftime("%Y-%m-%d %H:%M:%S") if r.timestamp else ""
+            writer.writerow([
+                stu.roll_no if stu else "",
+                stu.student_id if stu else "",
+                stu.name if stu else "",
+                r.status.value,
+                r.verification_status.value,
+                r.scan_method.value,
+                t_str,
+            ])
 
     return PlainTextResponse(
-        content="\n".join(lines),
+        content=buf.getvalue().rstrip("\n"),
         media_type="text/csv",
-        headers={"Content-Disposition": f"attachment; filename=attendance_session_{session_id}.csv"}
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
+    )
+
+
+@router.get("/reports/generated")
+def list_generated_reports(
+    teacher: Teacher = Depends(get_current_teacher),
+    db: Session = Depends(get_db)
+):
+    """Returns all auto-generated Sensor and Manual reports for this teacher, newest first."""
+    reports = (
+        db.query(GeneratedReport)
+        .filter(GeneratedReport.teacher_id == teacher.id)
+        .order_by(GeneratedReport.created_at.desc(), GeneratedReport.id.desc())
+        .all()
+    )
+    serialized = [_serialize_generated_report(r) for r in reports]
+    return {
+        "reports": serialized,
+        "sensor_reports": [r for r in serialized if r["report_type"] == "sensor"],
+        "manual_reports": [r for r in serialized if r["report_type"] == "manual"],
+    }
+
+
+@router.get("/reports/generated/{report_id}/copy")
+def copy_generated_report(
+    report_id: int,
+    teacher: Teacher = Depends(get_current_teacher),
+    db: Session = Depends(get_db)
+):
+    """Formats a stored GeneratedReport for clipboard copy & preview."""
+    rep = db.query(GeneratedReport).filter(GeneratedReport.id == report_id).first()
+    if not rep:
+        raise HTTPException(status_code=404, detail="Generated report not found.")
+    if rep.teacher_id != teacher.id:
+        raise HTTPException(status_code=403, detail="You do not own this report.")
+
+    try:
+        rows = json.loads(rep.rows_json) if rep.rows_json else []
+    except Exception:
+        rows = []
+
+    sub_str = f" | Subject: {rep.subject}" if rep.subject else ""
+    if rep.report_type == "sensor":
+        hc_str = f" | AI Headcount: {rep.ai_headcount}" if rep.ai_headcount is not None else ""
+        lines = [
+            f"Automatic / Sensor Attendance Report — Session #{rep.session_id}",
+            f"Section: {rep.section}{sub_str} | Date: {rep.date}",
+            f"Total: {rep.total_students} | Present: {rep.present_count} | Absent: {rep.absent_count}{hc_str} | Attendance: {rep.attendance_percentage}%",
+            "Sl. No.\tUSN/Tag ID\tStudent Name\tStatus\tScan Timestamp\tMethod",
+        ]
+        for row in rows:
+            lines.append(
+                f"{row.get('sl_no', '')}\t{row.get('usn_or_tag', '-')}\t{row.get('name', '-')}\t{row.get('status', '-')}\t{row.get('timestamp', '-')}\tsensor"
+            )
+    else:
+        lines = [
+            f"Manual Attendance Report — Session #{rep.session_id}",
+            f"Section: {rep.section}{sub_str} | Date: {rep.date}",
+            f"Total: {rep.total_students} | Present: {rep.present_count} | Absent: {rep.absent_count} | Attendance: {rep.attendance_percentage}%",
+            "Sl. No.\tTest Roll\tUSN\tStudent Name\tStatus\tTimestamp\tMethod",
+        ]
+        for row in rows:
+            lines.append(
+                f"{row.get('sl_no', '')}\t{row.get('roll_no', '-')}\t{row.get('usn', '-')}\t{row.get('name', '-')}\t{row.get('status', '-')}\t{row.get('timestamp', '-')}\tmanual"
+            )
+
+    return {
+        "report_text": "\n".join(lines),
+        "report_type": rep.report_type,
+        "filename": rep.filename,
+    }
+
+
+@router.get("/reports/generated/{report_id}/csv", response_class=PlainTextResponse)
+def export_generated_report_csv(
+    report_id: int,
+    teacher: Teacher = Depends(get_current_teacher),
+    db: Session = Depends(get_db)
+):
+    """Exports a stored GeneratedReport as a downloadable CSV without mixing types."""
+    rep = db.query(GeneratedReport).filter(GeneratedReport.id == report_id).first()
+    if not rep:
+        raise HTTPException(status_code=404, detail="Generated report not found.")
+    if rep.teacher_id != teacher.id:
+        raise HTTPException(status_code=403, detail="You do not own this report.")
+
+    try:
+        rows = json.loads(rep.rows_json) if rep.rows_json else []
+    except Exception:
+        rows = []
+
+    buf = io.StringIO()
+    writer = csv.writer(buf, lineterminator="\n")
+
+    if rep.report_type == "sensor":
+        writer.writerow(["Sl. No.", "USN/Tag ID", "Student Name", "Status", "Scan Timestamp", "Method"])
+        for row in rows:
+            writer.writerow([
+                row.get("sl_no", ""),
+                row.get("usn_or_tag", ""),
+                row.get("name", ""),
+                row.get("status", ""),
+                row.get("timestamp", ""),
+                "sensor",
+            ])
+    else:
+        writer.writerow(["Sl. No.", "Test Roll", "USN", "Student Name", "Status", "Timestamp", "Method"])
+        for row in rows:
+            writer.writerow([
+                row.get("sl_no", ""),
+                row.get("roll_no", ""),
+                row.get("usn", ""),
+                row.get("name", ""),
+                row.get("status", ""),
+                row.get("timestamp", ""),
+                "manual",
+            ])
+
+    return PlainTextResponse(
+        content=buf.getvalue().rstrip("\n"),
+        media_type="text/csv",
+        headers={"Content-Disposition": f"attachment; filename={rep.filename}"},
     )
 
 

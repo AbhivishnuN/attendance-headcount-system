@@ -1,0 +1,4580 @@
+{
+  "A": [
+    {
+      "slNo": 1,
+      "rollNo": "CS-2A-01",
+      "usn": "4TV24CS131",
+      "name": "RACHANA B"
+    },
+    {
+      "slNo": 2,
+      "rollNo": "CS-2A-02",
+      "usn": "4VV24CS132",
+      "name": "KAUTILYA N B"
+    },
+    {
+      "slNo": 3,
+      "rollNo": "CS-2A-03",
+      "usn": "4VV23CS257",
+      "name": "AFTIN B J"
+    },
+    {
+      "slNo": 4,
+      "rollNo": "CS-2A-04",
+      "usn": "4VV23CS258",
+      "name": "AKHIL KASHYAP"
+    },
+    {
+      "slNo": 5,
+      "rollNo": "CS-2A-05",
+      "usn": "4EV25CS001",
+      "name": "ABHIRAM B S"
+    },
+    {
+      "slNo": 6,
+      "rollNo": "CS-2A-06",
+      "usn": "4EV25CS002",
+      "name": "ADITHI H P"
+    },
+    {
+      "slNo": 7,
+      "rollNo": "CS-2A-07",
+      "usn": "4EV25CS003",
+      "name": "ADITYA"
+    },
+    {
+      "slNo": 8,
+      "rollNo": "CS-2A-08",
+      "usn": "4EV25CS004",
+      "name": "ADITYA ANILKUMAR PATIL"
+    },
+    {
+      "slNo": 9,
+      "rollNo": "CS-2A-09",
+      "usn": "4EV25CS005",
+      "name": "AFREEN ANJUM"
+    },
+    {
+      "slNo": 10,
+      "rollNo": "CS-2A-10",
+      "usn": "4EV25CS006",
+      "name": "AISHWARYA"
+    },
+    {
+      "slNo": 11,
+      "rollNo": "CS-2A-11",
+      "usn": "4EV25CS007",
+      "name": "AISHWARYA M"
+    },
+    {
+      "slNo": 12,
+      "rollNo": "CS-2A-12",
+      "usn": "4EV25CS008",
+      "name": "ALLABHAKSHU MEHABUBASAB TIMMAPUR"
+    },
+    {
+      "slNo": 13,
+      "rollNo": "CS-2A-13",
+      "usn": "4EV25CS009",
+      "name": "AMBALI GIRISHA"
+    },
+    {
+      "slNo": 14,
+      "rollNo": "CS-2A-14",
+      "usn": "4EV25CS010",
+      "name": "AMRUTHA M E"
+    },
+    {
+      "slNo": 15,
+      "rollNo": "CS-2A-15",
+      "usn": "4EV25CS011",
+      "name": "AMRUTHA S"
+    },
+    {
+      "slNo": 16,
+      "rollNo": "CS-2A-16",
+      "usn": "4EV25CS012",
+      "name": "AMULYA H S"
+    },
+    {
+      "slNo": 17,
+      "rollNo": "CS-2A-17",
+      "usn": "4EV25CS013",
+      "name": "ANANYA M A"
+    },
+    {
+      "slNo": 18,
+      "rollNo": "CS-2A-18",
+      "usn": "4EV25CS014",
+      "name": "ANANYA TELASANG"
+    },
+    {
+      "slNo": 19,
+      "rollNo": "CS-2A-19",
+      "usn": "4EV25CS015",
+      "name": "ANIRUDDH M"
+    },
+    {
+      "slNo": 20,
+      "rollNo": "CS-2A-20",
+      "usn": "4EV25CS016",
+      "name": "ANKITA"
+    },
+    {
+      "slNo": 21,
+      "rollNo": "CS-2A-21",
+      "usn": "4EV25CS018",
+      "name": "ASHA MOHAN DODDAGOUDRA"
+    },
+    {
+      "slNo": 22,
+      "rollNo": "CS-2A-22",
+      "usn": "4EV25CS019",
+      "name": "ATHISH SRINIVAS"
+    },
+    {
+      "slNo": 23,
+      "rollNo": "CS-2A-23",
+      "usn": "4EV25CS020",
+      "name": "B G CHANDRASHEKAR"
+    },
+    {
+      "slNo": 24,
+      "rollNo": "CS-2A-24",
+      "usn": "4TV25CS001",
+      "name": "ABHEESHT KRISHNA PRASAD SHARMA"
+    },
+    {
+      "slNo": 25,
+      "rollNo": "CS-2A-25",
+      "usn": "4TV25CS002",
+      "name": "ABHIVISHNU N"
+    },
+    {
+      "slNo": 26,
+      "rollNo": "CS-2A-26",
+      "usn": "4TV25CS004",
+      "name": "AISHWARYA B"
+    },
+    {
+      "slNo": 27,
+      "rollNo": "CS-2A-27",
+      "usn": "4TV25CS005",
+      "name": "AISHWARYA FAKKIRAPPA TALWAR"
+    },
+    {
+      "slNo": 28,
+      "rollNo": "CS-2A-28",
+      "usn": "4TV25CS006",
+      "name": "AISHWARYA M GOWDA"
+    },
+    {
+      "slNo": 29,
+      "rollNo": "CS-2A-29",
+      "usn": "4TV25CS007",
+      "name": "AJAY MAHADEV NAROTE"
+    },
+    {
+      "slNo": 30,
+      "rollNo": "CS-2A-30",
+      "usn": "4TV25CS008",
+      "name": "AKASH GADI"
+    },
+    {
+      "slNo": 31,
+      "rollNo": "CS-2A-31",
+      "usn": "4TV25CS010",
+      "name": "AKASHA"
+    },
+    {
+      "slNo": 32,
+      "rollNo": "CS-2A-32",
+      "usn": "4TV25CS011",
+      "name": "AKBAR H KADURU"
+    },
+    {
+      "slNo": 33,
+      "rollNo": "CS-2A-33",
+      "usn": "4TV25CS012",
+      "name": "AKUL P YADAV"
+    },
+    {
+      "slNo": 34,
+      "rollNo": "CS-2A-34",
+      "usn": "4TV25CS013",
+      "name": "ALAMURU SARATH KUMAR REDDY"
+    },
+    {
+      "slNo": 35,
+      "rollNo": "CS-2A-35",
+      "usn": "4TV25CS014",
+      "name": "AMULYA A"
+    },
+    {
+      "slNo": 36,
+      "rollNo": "CS-2A-36",
+      "usn": "4TV25CS015",
+      "name": "AMULYA DIVAKAR"
+    },
+    {
+      "slNo": 37,
+      "rollNo": "CS-2A-37",
+      "usn": "4TV25CS016",
+      "name": "AMULYA G"
+    },
+    {
+      "slNo": 38,
+      "rollNo": "CS-2A-38",
+      "usn": "4TV25CS017",
+      "name": "ANANYA S"
+    },
+    {
+      "slNo": 39,
+      "rollNo": "CS-2A-39",
+      "usn": "4TV25CS018",
+      "name": "ANANYA Y K"
+    },
+    {
+      "slNo": 40,
+      "rollNo": "CS-2A-40",
+      "usn": "4TV25CS019",
+      "name": "ANJALI D S"
+    },
+    {
+      "slNo": 41,
+      "rollNo": "CS-2A-41",
+      "usn": "4TV25CS021",
+      "name": "APEKSHA N"
+    },
+    {
+      "slNo": 42,
+      "rollNo": "CS-2A-42",
+      "usn": "4TV25CS022",
+      "name": "ARYAN SAGAR SETTY"
+    },
+    {
+      "slNo": 43,
+      "rollNo": "CS-2A-43",
+      "usn": "4TV25CS024",
+      "name": "AVANEESH K"
+    },
+    {
+      "slNo": 44,
+      "rollNo": "CS-2A-44",
+      "usn": "4TV25CS027",
+      "name": "B H VACHANASREE"
+    },
+    {
+      "slNo": 45,
+      "rollNo": "CS-2A-45",
+      "usn": "4VV25CS001",
+      "name": "A MANASA"
+    },
+    {
+      "slNo": 46,
+      "rollNo": "CS-2A-46",
+      "usn": "4VV25CS002",
+      "name": "A PRAKRUTI REDDY"
+    },
+    {
+      "slNo": 47,
+      "rollNo": "CS-2A-47",
+      "usn": "4VV25CS003",
+      "name": "AADYA M"
+    },
+    {
+      "slNo": 48,
+      "rollNo": "CS-2A-48",
+      "usn": "4VV25CS004",
+      "name": "ABHAY GAGAN BEERALA"
+    },
+    {
+      "slNo": 49,
+      "rollNo": "CS-2A-49",
+      "usn": "4VV25CS005",
+      "name": "ABHISHEK PRIYA S"
+    },
+    {
+      "slNo": 50,
+      "rollNo": "CS-2A-50",
+      "usn": "4VV25CS006",
+      "name": "ADHVI H C"
+    },
+    {
+      "slNo": 51,
+      "rollNo": "CS-2A-51",
+      "usn": "4VV25CS007",
+      "name": "ADITHI M"
+    },
+    {
+      "slNo": 52,
+      "rollNo": "CS-2A-52",
+      "usn": "4VV25CS009",
+      "name": "ADITYA MANOHAR"
+    },
+    {
+      "slNo": 53,
+      "rollNo": "CS-2A-53",
+      "usn": "4VV25CS010",
+      "name": "AISHWARYA KAMAL"
+    },
+    {
+      "slNo": 54,
+      "rollNo": "CS-2A-54",
+      "usn": "4VV25CS012",
+      "name": "AKHILESH K"
+    },
+    {
+      "slNo": 55,
+      "rollNo": "CS-2A-55",
+      "usn": "4VV25CS013",
+      "name": "AMIT KASHYAP"
+    },
+    {
+      "slNo": 56,
+      "rollNo": "CS-2A-56",
+      "usn": "4VV25CS015",
+      "name": "ANANTH JANAMATTI"
+    },
+    {
+      "slNo": 57,
+      "rollNo": "CS-2A-57",
+      "usn": "4VV25CS016",
+      "name": "ANANYA V M"
+    },
+    {
+      "slNo": 58,
+      "rollNo": "CS-2A-58",
+      "usn": "4VV25CS017",
+      "name": "ANIRUDH M V"
+    },
+    {
+      "slNo": 59,
+      "rollNo": "CS-2A-59",
+      "usn": "4VV25CS018",
+      "name": "ANISH M S"
+    },
+    {
+      "slNo": 60,
+      "rollNo": "CS-2A-60",
+      "usn": "4VV25CS019",
+      "name": "ANISH S KUMAR"
+    },
+    {
+      "slNo": 61,
+      "rollNo": "CS-2A-61",
+      "usn": "4VV25CS020",
+      "name": "ANITA TONY POOVATHINGAL"
+    },
+    {
+      "slNo": 62,
+      "rollNo": "CS-2A-62",
+      "usn": "4VV25CS021",
+      "name": "ANNAPOORNA N"
+    },
+    {
+      "slNo": 63,
+      "rollNo": "CS-2A-63",
+      "usn": "4VV25CS151",
+      "name": "PRATHAM H S"
+    },
+    {
+      "slNo": 64,
+      "rollNo": "CS-2A-64",
+      "usn": "4VV25CS229",
+      "name": "VAIBHAV S GOWDA"
+    }
+  ],
+  "B": [
+    {
+      "slNo": 65,
+      "rollNo": "CS-2B-65",
+      "usn": "4EV25CS017",
+      "name": "ANUSHA D S"
+    },
+    {
+      "slNo": 66,
+      "rollNo": "CS-2B-66",
+      "usn": "4EV25CS021",
+      "name": "B V HARSHITH GOWDA"
+    },
+    {
+      "slNo": 67,
+      "rollNo": "CS-2B-67",
+      "usn": "4EV25CS022",
+      "name": "BHAGATH T"
+    },
+    {
+      "slNo": 68,
+      "rollNo": "CS-2B-68",
+      "usn": "4EV25CS023",
+      "name": "BHANU PRAKASH C"
+    },
+    {
+      "slNo": 69,
+      "rollNo": "CS-2B-69",
+      "usn": "4EV25CS024",
+      "name": "BHARGAVI C S"
+    },
+    {
+      "slNo": 70,
+      "rollNo": "CS-2B-70",
+      "usn": "4EV25CS025",
+      "name": "BHAVANA B S"
+    },
+    {
+      "slNo": 71,
+      "rollNo": "CS-2B-71",
+      "usn": "4EV25CS026",
+      "name": "BHAVANA K U"
+    },
+    {
+      "slNo": 72,
+      "rollNo": "CS-2B-72",
+      "usn": "4EV25CS027",
+      "name": "BHAVANA M"
+    },
+    {
+      "slNo": 73,
+      "rollNo": "CS-2B-73",
+      "usn": "4EV25CS028",
+      "name": "BHOOMI G S"
+    },
+    {
+      "slNo": 74,
+      "rollNo": "CS-2B-74",
+      "usn": "4EV25CS029",
+      "name": "BHOOMIKA"
+    },
+    {
+      "slNo": 75,
+      "rollNo": "CS-2B-75",
+      "usn": "4EV25CS030",
+      "name": "BINDHU M S"
+    },
+    {
+      "slNo": 76,
+      "rollNo": "CS-2B-76",
+      "usn": "4EV25CS031",
+      "name": "BINDHUSHREE S"
+    },
+    {
+      "slNo": 77,
+      "rollNo": "CS-2B-77",
+      "usn": "4EV25CS032",
+      "name": "BRUNDASHREE P"
+    },
+    {
+      "slNo": 78,
+      "rollNo": "CS-2B-78",
+      "usn": "4EV25CS035",
+      "name": "CHIRANTH P"
+    },
+    {
+      "slNo": 79,
+      "rollNo": "CS-2B-79",
+      "usn": "4EV25CS036",
+      "name": "CHIRASH S R"
+    },
+    {
+      "slNo": 80,
+      "rollNo": "CS-2B-80",
+      "usn": "4EV25CS037",
+      "name": "D R SAMANVITHA"
+    },
+    {
+      "slNo": 81,
+      "rollNo": "CS-2B-81",
+      "usn": "4EV25CS038",
+      "name": "DARSHAN ADINATH YARANDOLI"
+    },
+    {
+      "slNo": 82,
+      "rollNo": "CS-2B-82",
+      "usn": "4EV25CS039",
+      "name": "DEEKSHITH GOWDA B P"
+    },
+    {
+      "slNo": 83,
+      "rollNo": "CS-2B-83",
+      "usn": "4EV25CS040",
+      "name": "DEEPAK PRADHAN"
+    },
+    {
+      "slNo": 84,
+      "rollNo": "CS-2B-84",
+      "usn": "4TV25CS020",
+      "name": "ANUSHREE N"
+    },
+    {
+      "slNo": 85,
+      "rollNo": "CS-2B-85",
+      "usn": "4TV25CS025",
+      "name": "AYAAN RUMAN KHAN"
+    },
+    {
+      "slNo": 86,
+      "rollNo": "CS-2B-86",
+      "usn": "4TV25CS026",
+      "name": "AYUSH P"
+    },
+    {
+      "slNo": 87,
+      "rollNo": "CS-2B-87",
+      "usn": "4TV25CS028",
+      "name": "BHANAVI K L"
+    },
+    {
+      "slNo": 88,
+      "rollNo": "CS-2B-88",
+      "usn": "4TV25CS029",
+      "name": "BHARATH KUMAR S"
+    },
+    {
+      "slNo": 89,
+      "rollNo": "CS-2B-89",
+      "usn": "4TV25CS030",
+      "name": "BHARATH M S"
+    },
+    {
+      "slNo": 90,
+      "rollNo": "CS-2B-90",
+      "usn": "4TV25CS031",
+      "name": "BHARGAVI R"
+    },
+    {
+      "slNo": 91,
+      "rollNo": "CS-2B-91",
+      "usn": "4TV25CS032",
+      "name": "BHAVANA N"
+    },
+    {
+      "slNo": 92,
+      "rollNo": "CS-2B-92",
+      "usn": "4TV25CS033",
+      "name": "BHOOMIKA S"
+    },
+    {
+      "slNo": 93,
+      "rollNo": "CS-2B-93",
+      "usn": "4TV25CS034",
+      "name": "BHOOMIKA S B"
+    },
+    {
+      "slNo": 94,
+      "rollNo": "CS-2B-94",
+      "usn": "4TV25CS035",
+      "name": "CHANDAN L"
+    },
+    {
+      "slNo": 95,
+      "rollNo": "CS-2B-95",
+      "usn": "4TV25CS036",
+      "name": "CHANDAN P"
+    },
+    {
+      "slNo": 96,
+      "rollNo": "CS-2B-96",
+      "usn": "4TV25CS037",
+      "name": "CHANDANA C"
+    },
+    {
+      "slNo": 97,
+      "rollNo": "CS-2B-97",
+      "usn": "4TV25CS038",
+      "name": "CHANDRIKA U"
+    },
+    {
+      "slNo": 98,
+      "rollNo": "CS-2B-98",
+      "usn": "4TV25CS039",
+      "name": "CHIDANANDA N"
+    },
+    {
+      "slNo": 99,
+      "rollNo": "CS-2B-99",
+      "usn": "4TV25CS040",
+      "name": "CHINMAYEE K N"
+    },
+    {
+      "slNo": 100,
+      "rollNo": "CS-2B-100",
+      "usn": "4TV25CS041",
+      "name": "CHINMAYI B C"
+    },
+    {
+      "slNo": 101,
+      "rollNo": "CS-2B-101",
+      "usn": "4TV25CS042",
+      "name": "CHIRAG K"
+    },
+    {
+      "slNo": 102,
+      "rollNo": "CS-2B-102",
+      "usn": "4TV25CS043",
+      "name": "DARSHAN H"
+    },
+    {
+      "slNo": 103,
+      "rollNo": "CS-2B-103",
+      "usn": "4TV25CS048",
+      "name": "DISHA B R"
+    },
+    {
+      "slNo": 104,
+      "rollNo": "CS-2B-104",
+      "usn": "4TV25CS165",
+      "name": "RAMAN SINGH"
+    },
+    {
+      "slNo": 105,
+      "rollNo": "CS-2B-105",
+      "usn": "4VV25CS022",
+      "name": "ANUSHA K"
+    },
+    {
+      "slNo": 106,
+      "rollNo": "CS-2B-106",
+      "usn": "4VV25CS023",
+      "name": "ANVESHA H Y"
+    },
+    {
+      "slNo": 107,
+      "rollNo": "CS-2B-107",
+      "usn": "4VV25CS024",
+      "name": "AVNI D KOWDLEY"
+    },
+    {
+      "slNo": 108,
+      "rollNo": "CS-2B-108",
+      "usn": "4VV25CS025",
+      "name": "B SWAROOP"
+    },
+    {
+      "slNo": 109,
+      "rollNo": "CS-2B-109",
+      "usn": "4VV25CS026",
+      "name": "BHARATH A"
+    },
+    {
+      "slNo": 110,
+      "rollNo": "CS-2B-110",
+      "usn": "4VV25CS027",
+      "name": "BHARGAVI AJJARAPU"
+    },
+    {
+      "slNo": 111,
+      "rollNo": "CS-2B-111",
+      "usn": "4VV25CS028",
+      "name": "BIDDAPPA M B"
+    },
+    {
+      "slNo": 112,
+      "rollNo": "CS-2B-112",
+      "usn": "4VV25CS029",
+      "name": "C NAVYA"
+    },
+    {
+      "slNo": 113,
+      "rollNo": "CS-2B-113",
+      "usn": "4VV25CS030",
+      "name": "CHANDAN P"
+    },
+    {
+      "slNo": 114,
+      "rollNo": "CS-2B-114",
+      "usn": "4VV25CS031",
+      "name": "CHANDANA J S"
+    },
+    {
+      "slNo": 115,
+      "rollNo": "CS-2B-115",
+      "usn": "4VV25CS032",
+      "name": "CHANDANA S"
+    },
+    {
+      "slNo": 116,
+      "rollNo": "CS-2B-116",
+      "usn": "4VV25CS033",
+      "name": "CHANNARAJA SWAMY M N M"
+    },
+    {
+      "slNo": 117,
+      "rollNo": "CS-2B-117",
+      "usn": "4VV25CS034",
+      "name": "CHAYA N"
+    },
+    {
+      "slNo": 118,
+      "rollNo": "CS-2B-118",
+      "usn": "4VV25CS035",
+      "name": "CHAYA R S"
+    },
+    {
+      "slNo": 119,
+      "rollNo": "CS-2B-119",
+      "usn": "4VV25CS036",
+      "name": "CHINMAYI BADIGER"
+    },
+    {
+      "slNo": 120,
+      "rollNo": "CS-2B-120",
+      "usn": "4VV25CS037",
+      "name": "CHINMAYI R"
+    },
+    {
+      "slNo": 121,
+      "rollNo": "CS-2B-121",
+      "usn": "4VV25CS038",
+      "name": "D S PARNITA"
+    },
+    {
+      "slNo": 122,
+      "rollNo": "CS-2B-122",
+      "usn": "4VV25CS039",
+      "name": "DAKSH R"
+    },
+    {
+      "slNo": 123,
+      "rollNo": "CS-2B-123",
+      "usn": "4VV25CS040",
+      "name": "DARSHAN GAJANAN DESHBHANDARI"
+    },
+    {
+      "slNo": 124,
+      "rollNo": "CS-2B-124",
+      "usn": "4VV25CS041",
+      "name": "DEEKSHA H R"
+    },
+    {
+      "slNo": 125,
+      "rollNo": "CS-2B-125",
+      "usn": "4VV25CS043",
+      "name": "DEEKSHITH S"
+    },
+    {
+      "slNo": 126,
+      "rollNo": "CS-2B-126",
+      "usn": "4VV25CS161",
+      "name": "RAJAT SINGH"
+    }
+  ],
+  "C": [
+    {
+      "slNo": 127,
+      "rollNo": "CS-2C-127",
+      "usn": "4EV25CS033",
+      "name": "C KAUSHIK"
+    },
+    {
+      "slNo": 128,
+      "rollNo": "CS-2C-128",
+      "usn": "4EV25CS034",
+      "name": "CHETANA NAGAPPA ANGADI"
+    },
+    {
+      "slNo": 129,
+      "rollNo": "CS-2C-129",
+      "usn": "4EV25CS041",
+      "name": "DEEPIKA K"
+    },
+    {
+      "slNo": 130,
+      "rollNo": "CS-2C-130",
+      "usn": "4EV25CS042",
+      "name": "DHANUSH B GOWDA"
+    },
+    {
+      "slNo": 131,
+      "rollNo": "CS-2C-131",
+      "usn": "4EV25CS043",
+      "name": "DHANYA S"
+    },
+    {
+      "slNo": 132,
+      "rollNo": "CS-2C-132",
+      "usn": "4EV25CS044",
+      "name": "DHARISH GOWDA D U"
+    },
+    {
+      "slNo": 133,
+      "rollNo": "CS-2C-133",
+      "usn": "4EV25CS046",
+      "name": "DISHA L"
+    },
+    {
+      "slNo": 134,
+      "rollNo": "CS-2C-134",
+      "usn": "4EV25CS047",
+      "name": "DISHA SUDEEP"
+    },
+    {
+      "slNo": 135,
+      "rollNo": "CS-2C-135",
+      "usn": "4EV25CS048",
+      "name": "DIYA S JAIN"
+    },
+    {
+      "slNo": 136,
+      "rollNo": "CS-2C-136",
+      "usn": "4EV25CS049",
+      "name": "EMADUDDIN KHAN"
+    },
+    {
+      "slNo": 137,
+      "rollNo": "CS-2C-137",
+      "usn": "4EV25CS050",
+      "name": "FALKIA KHAN"
+    },
+    {
+      "slNo": 138,
+      "rollNo": "CS-2C-138",
+      "usn": "4EV25CS051",
+      "name": "GAGAN DEEP U N"
+    },
+    {
+      "slNo": 139,
+      "rollNo": "CS-2C-139",
+      "usn": "4EV25CS052",
+      "name": "GAGAN M HIREMANI"
+    },
+    {
+      "slNo": 140,
+      "rollNo": "CS-2C-140",
+      "usn": "4EV25CS053",
+      "name": "GAGAN S URS"
+    },
+    {
+      "slNo": 141,
+      "rollNo": "CS-2C-141",
+      "usn": "4EV25CS054",
+      "name": "GANESHA SIDDHARAM BALAKUNDI"
+    },
+    {
+      "slNo": 142,
+      "rollNo": "CS-2C-142",
+      "usn": "4EV25CS055",
+      "name": "GIRISHA G S"
+    },
+    {
+      "slNo": 143,
+      "rollNo": "CS-2C-143",
+      "usn": "4EV25CS056",
+      "name": "GOWRI J S"
+    },
+    {
+      "slNo": 144,
+      "rollNo": "CS-2C-144",
+      "usn": "4EV25CS057",
+      "name": "GOWRISH K T"
+    },
+    {
+      "slNo": 145,
+      "rollNo": "CS-2C-145",
+      "usn": "4EV25CS058",
+      "name": "GOWTHAM M M"
+    },
+    {
+      "slNo": 146,
+      "rollNo": "CS-2C-146",
+      "usn": "4EV25CS059",
+      "name": "HARSHINI T"
+    },
+    {
+      "slNo": 147,
+      "rollNo": "CS-2C-147",
+      "usn": "4EV25CS060",
+      "name": "HARSHITH M JAIN"
+    },
+    {
+      "slNo": 148,
+      "rollNo": "CS-2C-148",
+      "usn": "4TV25CS044",
+      "name": "DEEPIKA V S"
+    },
+    {
+      "slNo": 149,
+      "rollNo": "CS-2C-149",
+      "usn": "4TV25CS046",
+      "name": "DHANUSH S"
+    },
+    {
+      "slNo": 150,
+      "rollNo": "CS-2C-150",
+      "usn": "4TV25CS047",
+      "name": "DIKSHITHGOWDA C B"
+    },
+    {
+      "slNo": 151,
+      "rollNo": "CS-2C-151",
+      "usn": "4TV25CS049",
+      "name": "DUNDAYYA HIREMATH"
+    },
+    {
+      "slNo": 152,
+      "rollNo": "CS-2C-152",
+      "usn": "4TV25CS050",
+      "name": "G YUKTHA SHREE"
+    },
+    {
+      "slNo": 153,
+      "rollNo": "CS-2C-153",
+      "usn": "4TV25CS051",
+      "name": "GAGAN T M"
+    },
+    {
+      "slNo": 154,
+      "rollNo": "CS-2C-154",
+      "usn": "4TV25CS052",
+      "name": "GANAVI D"
+    },
+    {
+      "slNo": 155,
+      "rollNo": "CS-2C-155",
+      "usn": "4TV25CS053",
+      "name": "GAURAV G R"
+    },
+    {
+      "slNo": 156,
+      "rollNo": "CS-2C-156",
+      "usn": "4TV25CS054",
+      "name": "GHANAMRUTHA C"
+    },
+    {
+      "slNo": 157,
+      "rollNo": "CS-2C-157",
+      "usn": "4TV25CS055",
+      "name": "GIRIDHAR JAGADEESH PARVATER"
+    },
+    {
+      "slNo": 158,
+      "rollNo": "CS-2C-158",
+      "usn": "4TV25CS056",
+      "name": "GIRISH M P"
+    },
+    {
+      "slNo": 159,
+      "rollNo": "CS-2C-159",
+      "usn": "4TV25CS057",
+      "name": "GOURAV KRISHNA A H"
+    },
+    {
+      "slNo": 160,
+      "rollNo": "CS-2C-160",
+      "usn": "4TV25CS058",
+      "name": "H M ANANYA"
+    },
+    {
+      "slNo": 161,
+      "rollNo": "CS-2C-161",
+      "usn": "4TV25CS059",
+      "name": "H M SAMRUDHI M GOWDA"
+    },
+    {
+      "slNo": 162,
+      "rollNo": "CS-2C-162",
+      "usn": "4TV25CS060",
+      "name": "HARI PRIYA G"
+    },
+    {
+      "slNo": 163,
+      "rollNo": "CS-2C-163",
+      "usn": "4TV25CS061",
+      "name": "HARIPRIYA P ALANKAR"
+    },
+    {
+      "slNo": 164,
+      "rollNo": "CS-2C-164",
+      "usn": "4TV25CS062",
+      "name": "HARSHA SANJAY"
+    },
+    {
+      "slNo": 165,
+      "rollNo": "CS-2C-165",
+      "usn": "4TV25CS063",
+      "name": "HARSHINI P P"
+    },
+    {
+      "slNo": 166,
+      "rollNo": "CS-2C-166",
+      "usn": "4TV25CS064",
+      "name": "HARSHITH GOWDA J"
+    },
+    {
+      "slNo": 167,
+      "rollNo": "CS-2C-167",
+      "usn": "4TV25CS067",
+      "name": "HEMESH L"
+    },
+    {
+      "slNo": 168,
+      "rollNo": "CS-2C-168",
+      "usn": "4VV25CS042",
+      "name": "DEEKSHA M"
+    },
+    {
+      "slNo": 169,
+      "rollNo": "CS-2C-169",
+      "usn": "4VV25CS044",
+      "name": "DHANUSH K URS"
+    },
+    {
+      "slNo": 170,
+      "rollNo": "CS-2C-170",
+      "usn": "4VV25CS045",
+      "name": "DHANUSH GOWDA"
+    },
+    {
+      "slNo": 171,
+      "rollNo": "CS-2C-171",
+      "usn": "4VV25CS046",
+      "name": "DHANUSH GOWDA K N"
+    },
+    {
+      "slNo": 172,
+      "rollNo": "CS-2C-172",
+      "usn": "4VV25CS047",
+      "name": "DHANUSH K P"
+    },
+    {
+      "slNo": 173,
+      "rollNo": "CS-2C-173",
+      "usn": "4VV25CS048",
+      "name": "DHANUSH M"
+    },
+    {
+      "slNo": 174,
+      "rollNo": "CS-2C-174",
+      "usn": "4VV25CS049",
+      "name": "DHEEMANTH ARADHYA S"
+    },
+    {
+      "slNo": 175,
+      "rollNo": "CS-2C-175",
+      "usn": "4VV25CS050",
+      "name": "DHRUTHI S P"
+    },
+    {
+      "slNo": 176,
+      "rollNo": "CS-2C-176",
+      "usn": "4VV25CS051",
+      "name": "DIGANTH M"
+    },
+    {
+      "slNo": 177,
+      "rollNo": "CS-2C-177",
+      "usn": "4VV25CS052",
+      "name": "DILIP R G"
+    },
+    {
+      "slNo": 178,
+      "rollNo": "CS-2C-178",
+      "usn": "4VV25CS053",
+      "name": "DISHA D"
+    },
+    {
+      "slNo": 179,
+      "rollNo": "CS-2C-179",
+      "usn": "4VV25CS054",
+      "name": "DIWAKAR GOWDA S"
+    },
+    {
+      "slNo": 180,
+      "rollNo": "CS-2C-180",
+      "usn": "4VV25CS055",
+      "name": "DRUSHYA P GOWDA"
+    },
+    {
+      "slNo": 181,
+      "rollNo": "CS-2C-181",
+      "usn": "4VV25CS056",
+      "name": "G APURVA"
+    },
+    {
+      "slNo": 182,
+      "rollNo": "CS-2C-182",
+      "usn": "4VV25CS057",
+      "name": "GAGAN PEMMAIAH K D"
+    },
+    {
+      "slNo": 183,
+      "rollNo": "CS-2C-183",
+      "usn": "4VV25CS058",
+      "name": "GAGAN VARDHAN H"
+    },
+    {
+      "slNo": 184,
+      "rollNo": "CS-2C-184",
+      "usn": "4VV25CS059",
+      "name": "GAGANDEEP M"
+    },
+    {
+      "slNo": 185,
+      "rollNo": "CS-2C-185",
+      "usn": "4VV25CS060",
+      "name": "GANA B M"
+    },
+    {
+      "slNo": 186,
+      "rollNo": "CS-2C-186",
+      "usn": "4VV25CS061",
+      "name": "GAUTHAM KRISHNA B"
+    },
+    {
+      "slNo": 187,
+      "rollNo": "CS-2C-187",
+      "usn": "4VV25CS062",
+      "name": "HARIDWARNA JOIS N K"
+    },
+    {
+      "slNo": 188,
+      "rollNo": "CS-2C-188",
+      "usn": "4VV25CS063",
+      "name": "HARSHA GANESH M"
+    },
+    {
+      "slNo": 189,
+      "rollNo": "CS-2C-189",
+      "usn": "4VV25CS064",
+      "name": "HARSHIL M GOWDA"
+    }
+  ],
+  "D": [
+    {
+      "slNo": 190,
+      "rollNo": "CS-2D-190",
+      "usn": "4EV25CS045",
+      "name": "DIGANTH GOWDA S R"
+    },
+    {
+      "slNo": 191,
+      "rollNo": "CS-2D-191",
+      "usn": "4EV25CS061",
+      "name": "HARSHITHA C L"
+    },
+    {
+      "slNo": 192,
+      "rollNo": "CS-2D-192",
+      "usn": "4EV25CS062",
+      "name": "HARSHITHA K"
+    },
+    {
+      "slNo": 193,
+      "rollNo": "CS-2D-193",
+      "usn": "4EV25CS063",
+      "name": "HARSHITHA M"
+    },
+    {
+      "slNo": 194,
+      "rollNo": "CS-2D-194",
+      "usn": "4EV25CS064",
+      "name": "HARSHITHA N URS"
+    },
+    {
+      "slNo": 195,
+      "rollNo": "CS-2D-195",
+      "usn": "4EV25CS065",
+      "name": "HEMANTH KUMAR K M"
+    },
+    {
+      "slNo": 196,
+      "rollNo": "CS-2D-196",
+      "usn": "4EV25CS066",
+      "name": "HEMANTH U"
+    },
+    {
+      "slNo": 197,
+      "rollNo": "CS-2D-197",
+      "usn": "4EV25CS067",
+      "name": "HEMANTHA R"
+    },
+    {
+      "slNo": 198,
+      "rollNo": "CS-2D-198",
+      "usn": "4EV25CS068",
+      "name": "HITA R"
+    },
+    {
+      "slNo": 199,
+      "rollNo": "CS-2D-199",
+      "usn": "4EV25CS069",
+      "name": "HITHUSHREE K S"
+    },
+    {
+      "slNo": 200,
+      "rollNo": "CS-2D-200",
+      "usn": "4EV25CS070",
+      "name": "INCHARA G"
+    },
+    {
+      "slNo": 201,
+      "rollNo": "CS-2D-201",
+      "usn": "4EV25CS071",
+      "name": "ISHAN BHAT S S"
+    },
+    {
+      "slNo": 202,
+      "rollNo": "CS-2D-202",
+      "usn": "4EV25CS072",
+      "name": "JAHNAVI H J"
+    },
+    {
+      "slNo": 203,
+      "rollNo": "CS-2D-203",
+      "usn": "4EV25CS073",
+      "name": "JAHNAVI H S"
+    },
+    {
+      "slNo": 204,
+      "rollNo": "CS-2D-204",
+      "usn": "4EV25CS074",
+      "name": "JAHNAVI S NAG"
+    },
+    {
+      "slNo": 205,
+      "rollNo": "CS-2D-205",
+      "usn": "4EV25CS075",
+      "name": "JANANI D H"
+    },
+    {
+      "slNo": 206,
+      "rollNo": "CS-2D-206",
+      "usn": "4EV25CS076",
+      "name": "JAYANTH S"
+    },
+    {
+      "slNo": 207,
+      "rollNo": "CS-2D-207",
+      "usn": "4EV25CS077",
+      "name": "JEEVAN H R"
+    },
+    {
+      "slNo": 208,
+      "rollNo": "CS-2D-208",
+      "usn": "4EV25CS078",
+      "name": "K P PRAJWAL VASISTA"
+    },
+    {
+      "slNo": 209,
+      "rollNo": "CS-2D-209",
+      "usn": "4TV25CS065",
+      "name": "HARSHITHA P"
+    },
+    {
+      "slNo": 210,
+      "rollNo": "CS-2D-210",
+      "usn": "4TV25CS066",
+      "name": "HASHIR JAWAD"
+    },
+    {
+      "slNo": 211,
+      "rollNo": "CS-2D-211",
+      "usn": "4TV25CS068",
+      "name": "HITHASHRI T S"
+    },
+    {
+      "slNo": 212,
+      "rollNo": "CS-2D-212",
+      "usn": "4TV25CS069",
+      "name": "HRITHIK RAI A"
+    },
+    {
+      "slNo": 213,
+      "rollNo": "CS-2D-213",
+      "usn": "4TV25CS070",
+      "name": "HRUSHIKA S"
+    },
+    {
+      "slNo": 214,
+      "rollNo": "CS-2D-214",
+      "usn": "4TV25CS071",
+      "name": "HRUTHIK P"
+    },
+    {
+      "slNo": 215,
+      "rollNo": "CS-2D-215",
+      "usn": "4TV25CS072",
+      "name": "HRUTHVIK P"
+    },
+    {
+      "slNo": 216,
+      "rollNo": "CS-2D-216",
+      "usn": "4TV25CS073",
+      "name": "IMPANA B T"
+    },
+    {
+      "slNo": 217,
+      "rollNo": "CS-2D-217",
+      "usn": "4TV25CS074",
+      "name": "INCHARA G"
+    },
+    {
+      "slNo": 218,
+      "rollNo": "CS-2D-218",
+      "usn": "4TV25CS075",
+      "name": "J R KIRANA"
+    },
+    {
+      "slNo": 219,
+      "rollNo": "CS-2D-219",
+      "usn": "4TV25CS076",
+      "name": "JAYALAKSHMI P"
+    },
+    {
+      "slNo": 220,
+      "rollNo": "CS-2D-220",
+      "usn": "4TV25CS077",
+      "name": "JAYANTH SHARMA S"
+    },
+    {
+      "slNo": 221,
+      "rollNo": "CS-2D-221",
+      "usn": "4TV25CS078",
+      "name": "JEEVAN GOWDA Y"
+    },
+    {
+      "slNo": 222,
+      "rollNo": "CS-2D-222",
+      "usn": "4TV25CS079",
+      "name": "JEEVAN R"
+    },
+    {
+      "slNo": 223,
+      "rollNo": "CS-2D-223",
+      "usn": "4TV25CS081",
+      "name": "K APSARA"
+    },
+    {
+      "slNo": 224,
+      "rollNo": "CS-2D-224",
+      "usn": "4TV25CS082",
+      "name": "K SNEHA"
+    },
+    {
+      "slNo": 225,
+      "rollNo": "CS-2D-225",
+      "usn": "4TV25CS083",
+      "name": "KAMAL RAJ M L"
+    },
+    {
+      "slNo": 226,
+      "rollNo": "CS-2D-226",
+      "usn": "4TV25CS085",
+      "name": "KAVERY N FOBBA"
+    },
+    {
+      "slNo": 227,
+      "rollNo": "CS-2D-227",
+      "usn": "4TV25CS086",
+      "name": "KAVYA B G"
+    },
+    {
+      "slNo": 228,
+      "rollNo": "CS-2D-228",
+      "usn": "4TV25CS087",
+      "name": "KEERTHANA"
+    },
+    {
+      "slNo": 229,
+      "rollNo": "CS-2D-229",
+      "usn": "4TV25CS088",
+      "name": "KEERTHI B S"
+    },
+    {
+      "slNo": 230,
+      "rollNo": "CS-2D-230",
+      "usn": "4TV25CS089",
+      "name": "KEERTHI PRASAD P"
+    },
+    {
+      "slNo": 231,
+      "rollNo": "CS-2D-231",
+      "usn": "4TV25CS091",
+      "name": "KETHANA NYAMAGOUD"
+    },
+    {
+      "slNo": 232,
+      "rollNo": "CS-2D-232",
+      "usn": "4TV25CS093",
+      "name": "KISHAN GOWDA R T"
+    },
+    {
+      "slNo": 233,
+      "rollNo": "CS-2D-233",
+      "usn": "4VV25CS065",
+      "name": "HARSHITH GUPTA"
+    },
+    {
+      "slNo": 234,
+      "rollNo": "CS-2D-234",
+      "usn": "4VV25CS066",
+      "name": "HARSHITH N"
+    },
+    {
+      "slNo": 235,
+      "rollNo": "CS-2D-235",
+      "usn": "4VV25CS067",
+      "name": "HARSHITHA A"
+    },
+    {
+      "slNo": 236,
+      "rollNo": "CS-2D-236",
+      "usn": "4VV25CS068",
+      "name": "HARSHITHA G R"
+    },
+    {
+      "slNo": 237,
+      "rollNo": "CS-2D-237",
+      "usn": "4VV25CS070",
+      "name": "HARSHITHA S"
+    },
+    {
+      "slNo": 238,
+      "rollNo": "CS-2D-238",
+      "usn": "4VV25CS072",
+      "name": "HEMANTH GOWDA N"
+    },
+    {
+      "slNo": 239,
+      "rollNo": "CS-2D-239",
+      "usn": "4VV25CS073",
+      "name": "HEMANTH H S"
+    },
+    {
+      "slNo": 240,
+      "rollNo": "CS-2D-240",
+      "usn": "4VV25CS074",
+      "name": "INCHARA P"
+    },
+    {
+      "slNo": 241,
+      "rollNo": "CS-2D-241",
+      "usn": "4VV25CS075",
+      "name": "INTHU P"
+    },
+    {
+      "slNo": 242,
+      "rollNo": "CS-2D-242",
+      "usn": "4VV25CS076",
+      "name": "J RAJESH"
+    },
+    {
+      "slNo": 243,
+      "rollNo": "CS-2D-243",
+      "usn": "4VV25CS077",
+      "name": "JATHIN K"
+    },
+    {
+      "slNo": 244,
+      "rollNo": "CS-2D-244",
+      "usn": "4VV25CS078",
+      "name": "JATIN R"
+    },
+    {
+      "slNo": 245,
+      "rollNo": "CS-2D-245",
+      "usn": "4VV25CS079",
+      "name": "JAY AMEYA VIJAY"
+    },
+    {
+      "slNo": 246,
+      "rollNo": "CS-2D-246",
+      "usn": "4VV25CS080",
+      "name": "JEEVAN PATEL"
+    },
+    {
+      "slNo": 247,
+      "rollNo": "CS-2D-247",
+      "usn": "4VV25CS081",
+      "name": "JEEVITH B D"
+    },
+    {
+      "slNo": 248,
+      "rollNo": "CS-2D-248",
+      "usn": "4VV25CS082",
+      "name": "JEEVITHA M P"
+    },
+    {
+      "slNo": 249,
+      "rollNo": "CS-2D-249",
+      "usn": "4VV25CS083",
+      "name": "JOHN SANJAN"
+    },
+    {
+      "slNo": 250,
+      "rollNo": "CS-2D-250",
+      "usn": "4VV25CS084",
+      "name": "K H SIRI"
+    },
+    {
+      "slNo": 251,
+      "rollNo": "CS-2D-251",
+      "usn": "4VV25CS085",
+      "name": "K HARISH REDDY"
+    },
+    {
+      "slNo": 252,
+      "rollNo": "CS-2D-252",
+      "usn": "4VV25CS086",
+      "name": "KARAN Y"
+    }
+  ],
+  "E": [
+    {
+      "slNo": 253,
+      "rollNo": "CS-2E-253",
+      "usn": "4EV25CS079",
+      "name": "KHUSHI H K"
+    },
+    {
+      "slNo": 254,
+      "rollNo": "CS-2E-254",
+      "usn": "4EV25CS080",
+      "name": "KHUSHI S B"
+    },
+    {
+      "slNo": 255,
+      "rollNo": "CS-2E-255",
+      "usn": "4EV25CS081",
+      "name": "KISHAN H M"
+    },
+    {
+      "slNo": 256,
+      "rollNo": "CS-2E-256",
+      "usn": "4EV25CS082",
+      "name": "KISHAN R"
+    },
+    {
+      "slNo": 257,
+      "rollNo": "CS-2E-257",
+      "usn": "4EV25CS083",
+      "name": "KOWSHIK M S"
+    },
+    {
+      "slNo": 258,
+      "rollNo": "CS-2E-258",
+      "usn": "4EV25CS084",
+      "name": "KRITHIK A"
+    },
+    {
+      "slNo": 259,
+      "rollNo": "CS-2E-259",
+      "usn": "4EV25CS085",
+      "name": "LEELAVATHI B M"
+    },
+    {
+      "slNo": 260,
+      "rollNo": "CS-2E-260",
+      "usn": "4EV25CS086",
+      "name": "LIKHITHA C G"
+    },
+    {
+      "slNo": 261,
+      "rollNo": "CS-2E-261",
+      "usn": "4EV25CS087",
+      "name": "LIKHITHA M N"
+    },
+    {
+      "slNo": 262,
+      "rollNo": "CS-2E-262",
+      "usn": "4EV25CS088",
+      "name": "LIKHITHA R"
+    },
+    {
+      "slNo": 263,
+      "rollNo": "CS-2E-263",
+      "usn": "4EV25CS089",
+      "name": "LIKITHA M"
+    },
+    {
+      "slNo": 264,
+      "rollNo": "CS-2E-264",
+      "usn": "4EV25CS090",
+      "name": "LIKITHA PALUKURI"
+    },
+    {
+      "slNo": 265,
+      "rollNo": "CS-2E-265",
+      "usn": "4EV25CS091",
+      "name": "LOCHAN P"
+    },
+    {
+      "slNo": 266,
+      "rollNo": "CS-2E-266",
+      "usn": "4EV25CS092",
+      "name": "M K GANESH"
+    },
+    {
+      "slNo": 267,
+      "rollNo": "CS-2E-267",
+      "usn": "4EV25CS093",
+      "name": "M LOKPRASAD"
+    },
+    {
+      "slNo": 268,
+      "rollNo": "CS-2E-268",
+      "usn": "4EV25CS094",
+      "name": "M PREM CHARAN"
+    },
+    {
+      "slNo": 269,
+      "rollNo": "CS-2E-269",
+      "usn": "4EV25CS095",
+      "name": "M SURYA PRAKASH"
+    },
+    {
+      "slNo": 270,
+      "rollNo": "CS-2E-270",
+      "usn": "4EV25CS096",
+      "name": "M V SAI JASHWANTH"
+    },
+    {
+      "slNo": 271,
+      "rollNo": "CS-2E-271",
+      "usn": "4EV25CS097",
+      "name": "MADAN B R"
+    },
+    {
+      "slNo": 272,
+      "rollNo": "CS-2E-272",
+      "usn": "4EV25CS098",
+      "name": "MADAN J"
+    },
+    {
+      "slNo": 273,
+      "rollNo": "CS-2E-273",
+      "usn": "4EV25CS099",
+      "name": "MADESH B"
+    },
+    {
+      "slNo": 274,
+      "rollNo": "CS-2E-274",
+      "usn": "4EV25CS100",
+      "name": "MAHADEVAPRASAD D"
+    },
+    {
+      "slNo": 275,
+      "rollNo": "CS-2E-275",
+      "usn": "4EV25CS101",
+      "name": "MAHESH PRASAD B"
+    },
+    {
+      "slNo": 276,
+      "rollNo": "CS-2E-276",
+      "usn": "4EV25CS102",
+      "name": "MALATESH BADNI"
+    },
+    {
+      "slNo": 277,
+      "rollNo": "CS-2E-277",
+      "usn": "4EV25CS103",
+      "name": "MALLIKARJUN SIDDARAM DASMA"
+    },
+    {
+      "slNo": 278,
+      "rollNo": "CS-2E-278",
+      "usn": "4TV25CS080",
+      "name": "JEEVAN S R"
+    },
+    {
+      "slNo": 279,
+      "rollNo": "CS-2E-279",
+      "usn": "4TV25CS090",
+      "name": "KEERTI SINGE"
+    },
+    {
+      "slNo": 280,
+      "rollNo": "CS-2E-280",
+      "usn": "4TV25CS092",
+      "name": "KIRAN A"
+    },
+    {
+      "slNo": 281,
+      "rollNo": "CS-2E-281",
+      "usn": "4TV25CS094",
+      "name": "KISHAN H S"
+    },
+    {
+      "slNo": 282,
+      "rollNo": "CS-2E-282",
+      "usn": "4TV25CS095",
+      "name": "KISHOR BASAVARAJ HALEMANI"
+    },
+    {
+      "slNo": 283,
+      "rollNo": "CS-2E-283",
+      "usn": "4TV25CS096",
+      "name": "KRITU KRISHNA H"
+    },
+    {
+      "slNo": 284,
+      "rollNo": "CS-2E-284",
+      "usn": "4TV25CS097",
+      "name": "KSHITIJ PATHAK"
+    },
+    {
+      "slNo": 285,
+      "rollNo": "CS-2E-285",
+      "usn": "4TV25CS098",
+      "name": "KUSHAL GOWDA B R"
+    },
+    {
+      "slNo": 286,
+      "rollNo": "CS-2E-286",
+      "usn": "4TV25CS099",
+      "name": "KUSHI R"
+    },
+    {
+      "slNo": 287,
+      "rollNo": "CS-2E-287",
+      "usn": "4TV25CS100",
+      "name": "LAKSHMI R"
+    },
+    {
+      "slNo": 288,
+      "rollNo": "CS-2E-288",
+      "usn": "4TV25CS102",
+      "name": "MADESHA P"
+    },
+    {
+      "slNo": 289,
+      "rollNo": "CS-2E-289",
+      "usn": "4TV25CS103",
+      "name": "MADHURA MP"
+    },
+    {
+      "slNo": 290,
+      "rollNo": "CS-2E-290",
+      "usn": "4TV25CS105",
+      "name": "MAHENDRA B S"
+    },
+    {
+      "slNo": 291,
+      "rollNo": "CS-2E-291",
+      "usn": "4TV25CS108",
+      "name": "MANVITH H GOWDA"
+    },
+    {
+      "slNo": 292,
+      "rollNo": "CS-2E-292",
+      "usn": "4TV25CS113",
+      "name": "MOHAMMED FAIZAN"
+    },
+    {
+      "slNo": 293,
+      "rollNo": "CS-2E-293",
+      "usn": "4TV25CS115",
+      "name": "MOHAMMED ZAIN"
+    },
+    {
+      "slNo": 294,
+      "rollNo": "CS-2E-294",
+      "usn": "4TV25CS117",
+      "name": "MONISHA SHETTY"
+    },
+    {
+      "slNo": 295,
+      "rollNo": "CS-2E-295",
+      "usn": "4TV25CS118",
+      "name": "MOULYA MAHESH"
+    },
+    {
+      "slNo": 296,
+      "rollNo": "CS-2E-296",
+      "usn": "4TV25CS119",
+      "name": "MOULYA T R"
+    },
+    {
+      "slNo": 297,
+      "rollNo": "CS-2E-297",
+      "usn": "4VV25CS087",
+      "name": "KARTHIK S"
+    },
+    {
+      "slNo": 298,
+      "rollNo": "CS-2E-298",
+      "usn": "4VV25CS088",
+      "name": "KARTHIK V BHAT"
+    },
+    {
+      "slNo": 299,
+      "rollNo": "CS-2E-299",
+      "usn": "4VV25CS089",
+      "name": "KATHI SESHANK REDDY"
+    },
+    {
+      "slNo": 300,
+      "rollNo": "CS-2E-300",
+      "usn": "4VV25CS090",
+      "name": "KAVYASHREE R"
+    },
+    {
+      "slNo": 301,
+      "rollNo": "CS-2E-301",
+      "usn": "4VV25CS091",
+      "name": "KEVIN SAMSON A"
+    },
+    {
+      "slNo": 302,
+      "rollNo": "CS-2E-302",
+      "usn": "4VV25CS092",
+      "name": "KHANISHKA JADHAV J"
+    },
+    {
+      "slNo": 303,
+      "rollNo": "CS-2E-303",
+      "usn": "4VV25CS093",
+      "name": "KISHAN N P"
+    },
+    {
+      "slNo": 304,
+      "rollNo": "CS-2E-304",
+      "usn": "4VV25CS094",
+      "name": "KRIPA SINGH"
+    },
+    {
+      "slNo": 305,
+      "rollNo": "CS-2E-305",
+      "usn": "4VV25CS096",
+      "name": "KUSHAL S R"
+    },
+    {
+      "slNo": 306,
+      "rollNo": "CS-2E-306",
+      "usn": "4VV25CS097",
+      "name": "KUSHMITHA J S"
+    },
+    {
+      "slNo": 307,
+      "rollNo": "CS-2E-307",
+      "usn": "4VV25CS098",
+      "name": "KUSUMA K S"
+    },
+    {
+      "slNo": 308,
+      "rollNo": "CS-2E-308",
+      "usn": "4VV25CS099",
+      "name": "KUSUMA PRIYA A"
+    },
+    {
+      "slNo": 309,
+      "rollNo": "CS-2E-309",
+      "usn": "4VV25CS100",
+      "name": "LAKSHYA SHEKAR"
+    },
+    {
+      "slNo": 310,
+      "rollNo": "CS-2E-310",
+      "usn": "4VV25CS101",
+      "name": "LAVANYA H N"
+    },
+    {
+      "slNo": 311,
+      "rollNo": "CS-2E-311",
+      "usn": "4VV25CS102",
+      "name": "LIKHITHA S PARAMESH"
+    },
+    {
+      "slNo": 312,
+      "rollNo": "CS-2E-312",
+      "usn": "4VV25CS103",
+      "name": "LIKITH GOWDA D"
+    },
+    {
+      "slNo": 313,
+      "rollNo": "CS-2E-313",
+      "usn": "4VV25CS104",
+      "name": "M J SUHAS"
+    },
+    {
+      "slNo": 314,
+      "rollNo": "CS-2E-314",
+      "usn": "4VV25CS105",
+      "name": "M M SIRI"
+    },
+    {
+      "slNo": 315,
+      "rollNo": "CS-2E-315",
+      "usn": "4VV25CS106",
+      "name": "M T ADITHYA GANAPATHY"
+    },
+    {
+      "slNo": 316,
+      "rollNo": "CS-2E-316",
+      "usn": "4VV25CS107",
+      "name": "MAANYA C"
+    }
+  ],
+  "F": [
+    {
+      "slNo": 317,
+      "rollNo": "CS-2F-317",
+      "usn": "4EV25CS104",
+      "name": "MANYA M"
+    },
+    {
+      "slNo": 318,
+      "rollNo": "CS-2F-318",
+      "usn": "4EV25CS105",
+      "name": "MATHAD GURUBASAVARAJ"
+    },
+    {
+      "slNo": 319,
+      "rollNo": "CS-2F-319",
+      "usn": "4EV25CS106",
+      "name": "MAYURI M"
+    },
+    {
+      "slNo": 320,
+      "rollNo": "CS-2F-320",
+      "usn": "4EV25CS107",
+      "name": "MEENAKSHI C BADIGER"
+    },
+    {
+      "slNo": 321,
+      "rollNo": "CS-2F-321",
+      "usn": "4EV25CS108",
+      "name": "MEGHA SUNAYANA GANISETTI"
+    },
+    {
+      "slNo": 322,
+      "rollNo": "CS-2F-322",
+      "usn": "4EV25CS109",
+      "name": "MEGHANA GOWDA K S"
+    },
+    {
+      "slNo": 323,
+      "rollNo": "CS-2F-323",
+      "usn": "4EV25CS110",
+      "name": "MEHAK RAMDEO"
+    },
+    {
+      "slNo": 324,
+      "rollNo": "CS-2F-324",
+      "usn": "4EV25CS111",
+      "name": "MEHUL KUMAR"
+    },
+    {
+      "slNo": 325,
+      "rollNo": "CS-2F-325",
+      "usn": "4EV25CS112",
+      "name": "MITHUN S"
+    },
+    {
+      "slNo": 326,
+      "rollNo": "CS-2F-326",
+      "usn": "4EV25CS113",
+      "name": "MOHAMED ARIF M"
+    },
+    {
+      "slNo": 327,
+      "rollNo": "CS-2F-327",
+      "usn": "4EV25CS114",
+      "name": "MOHAMMED ALI"
+    },
+    {
+      "slNo": 328,
+      "rollNo": "CS-2F-328",
+      "usn": "4EV25CS115",
+      "name": "MOKSH JAIN"
+    },
+    {
+      "slNo": 329,
+      "rollNo": "CS-2F-329",
+      "usn": "4EV25CS116",
+      "name": "MOKSHITH T K"
+    },
+    {
+      "slNo": 330,
+      "rollNo": "CS-2F-330",
+      "usn": "4EV25CS118",
+      "name": "MONISHA H S"
+    },
+    {
+      "slNo": 331,
+      "rollNo": "CS-2F-331",
+      "usn": "4EV25CS119",
+      "name": "MONISHA M"
+    },
+    {
+      "slNo": 332,
+      "rollNo": "CS-2F-332",
+      "usn": "4EV25CS120",
+      "name": "NAVEENAKUMARA"
+    },
+    {
+      "slNo": 333,
+      "rollNo": "CS-2F-333",
+      "usn": "4EV25CS122",
+      "name": "NEHA B P"
+    },
+    {
+      "slNo": 334,
+      "rollNo": "CS-2F-334",
+      "usn": "4EV25CS123",
+      "name": "NEHAN U"
+    },
+    {
+      "slNo": 335,
+      "rollNo": "CS-2F-335",
+      "usn": "4EV25CS124",
+      "name": "NISHANTH D"
+    },
+    {
+      "slNo": 336,
+      "rollNo": "CS-2F-336",
+      "usn": "4TV25CS104",
+      "name": "MADHURA P"
+    },
+    {
+      "slNo": 337,
+      "rollNo": "CS-2F-337",
+      "usn": "4TV25CS106",
+      "name": "MANASA M"
+    },
+    {
+      "slNo": 338,
+      "rollNo": "CS-2F-338",
+      "usn": "4TV25CS107",
+      "name": "MANISHA P"
+    },
+    {
+      "slNo": 339,
+      "rollNo": "CS-2F-339",
+      "usn": "4TV25CS109",
+      "name": "MANYA M"
+    },
+    {
+      "slNo": 340,
+      "rollNo": "CS-2F-340",
+      "usn": "4TV25CS111",
+      "name": "MAYUR S K"
+    },
+    {
+      "slNo": 341,
+      "rollNo": "CS-2F-341",
+      "usn": "4TV25CS114",
+      "name": "MOHAMMED MAAZ M S"
+    },
+    {
+      "slNo": 342,
+      "rollNo": "CS-2F-342",
+      "usn": "4TV25CS116",
+      "name": "MONIKA B G"
+    },
+    {
+      "slNo": 343,
+      "rollNo": "CS-2F-343",
+      "usn": "4TV25CS121",
+      "name": "NAMRATHAA S"
+    },
+    {
+      "slNo": 344,
+      "rollNo": "CS-2F-344",
+      "usn": "4TV25CS122",
+      "name": "NANDAN YERI"
+    },
+    {
+      "slNo": 345,
+      "rollNo": "CS-2F-345",
+      "usn": "4TV25CS123",
+      "name": "NEHA ANJUM"
+    },
+    {
+      "slNo": 346,
+      "rollNo": "CS-2F-346",
+      "usn": "4TV25CS124",
+      "name": "NIDHI N"
+    },
+    {
+      "slNo": 347,
+      "rollNo": "CS-2F-347",
+      "usn": "4TV25CS125",
+      "name": "NIDHI Y"
+    },
+    {
+      "slNo": 348,
+      "rollNo": "CS-2F-348",
+      "usn": "4TV25CS126",
+      "name": "NIKHIL GOWDA H"
+    },
+    {
+      "slNo": 349,
+      "rollNo": "CS-2F-349",
+      "usn": "4TV25CS127",
+      "name": "NIKITHA DEEPAK"
+    },
+    {
+      "slNo": 350,
+      "rollNo": "CS-2F-350",
+      "usn": "4TV25CS128",
+      "name": "NIKITHA G"
+    },
+    {
+      "slNo": 351,
+      "rollNo": "CS-2F-351",
+      "usn": "4TV25CS129",
+      "name": "NISCHITH K V"
+    },
+    {
+      "slNo": 352,
+      "rollNo": "CS-2F-352",
+      "usn": "4TV25CS132",
+      "name": "OLIVIA CAROLINE D SOUZA"
+    },
+    {
+      "slNo": 353,
+      "rollNo": "CS-2F-353",
+      "usn": "4TV25CS134",
+      "name": "PAVITH GOWDA A M"
+    },
+    {
+      "slNo": 354,
+      "rollNo": "CS-2F-354",
+      "usn": "4TV25CS136",
+      "name": "PRADYUMNA V BHAT"
+    },
+    {
+      "slNo": 355,
+      "rollNo": "CS-2F-355",
+      "usn": "4TV25CS138",
+      "name": "PRANATHI R CHANDRA"
+    },
+    {
+      "slNo": 356,
+      "rollNo": "CS-2F-356",
+      "usn": "4TV25CS139",
+      "name": "PRANAV D K"
+    },
+    {
+      "slNo": 357,
+      "rollNo": "CS-2F-357",
+      "usn": "4TV25CS140",
+      "name": "PRARTHANA K P"
+    },
+    {
+      "slNo": 358,
+      "rollNo": "CS-2F-358",
+      "usn": "4VV25CS108",
+      "name": "MADHURYA M"
+    },
+    {
+      "slNo": 359,
+      "rollNo": "CS-2F-359",
+      "usn": "4VV25CS109",
+      "name": "MAHIMASHREE M S"
+    },
+    {
+      "slNo": 360,
+      "rollNo": "CS-2F-360",
+      "usn": "4VV25CS110",
+      "name": "MANASA M"
+    },
+    {
+      "slNo": 361,
+      "rollNo": "CS-2F-361",
+      "usn": "4VV25CS111",
+      "name": "MANISHA"
+    },
+    {
+      "slNo": 362,
+      "rollNo": "CS-2F-362",
+      "usn": "4VV25CS112",
+      "name": "MANISHA R"
+    },
+    {
+      "slNo": 363,
+      "rollNo": "CS-2F-363",
+      "usn": "4VV25CS113",
+      "name": "MANJUNATH"
+    },
+    {
+      "slNo": 364,
+      "rollNo": "CS-2F-364",
+      "usn": "4VV25CS114",
+      "name": "MANOHARA G N"
+    },
+    {
+      "slNo": 365,
+      "rollNo": "CS-2F-365",
+      "usn": "4VV25CS115",
+      "name": "MEGHANA BAGAL"
+    },
+    {
+      "slNo": 366,
+      "rollNo": "CS-2F-366",
+      "usn": "4VV25CS116",
+      "name": "MEGHASHREE S"
+    },
+    {
+      "slNo": 367,
+      "rollNo": "CS-2F-367",
+      "usn": "4VV25CS117",
+      "name": "MOHAMMED AMEEN"
+    },
+    {
+      "slNo": 368,
+      "rollNo": "CS-2F-368",
+      "usn": "4VV25CS118",
+      "name": "MOHAMMED ASRAR AHMED"
+    },
+    {
+      "slNo": 369,
+      "rollNo": "CS-2F-369",
+      "usn": "4VV25CS119",
+      "name": "MOHAMMED BASHAR ALI"
+    },
+    {
+      "slNo": 370,
+      "rollNo": "CS-2F-370",
+      "usn": "4VV25CS120",
+      "name": "MOHAMMED HAARIS PASHA"
+    },
+    {
+      "slNo": 371,
+      "rollNo": "CS-2F-371",
+      "usn": "4VV25CS121",
+      "name": "MOHAMMED RAYYAN SHARIFF"
+    },
+    {
+      "slNo": 372,
+      "rollNo": "CS-2F-372",
+      "usn": "4VV25CS122",
+      "name": "MOHAMMED YOUSUFF SHARIFF"
+    },
+    {
+      "slNo": 373,
+      "rollNo": "CS-2F-373",
+      "usn": "4VV25CS123",
+      "name": "MONIKA KARAN K"
+    },
+    {
+      "slNo": 374,
+      "rollNo": "CS-2F-374",
+      "usn": "4VV25CS124",
+      "name": "N VAIBHAV"
+    },
+    {
+      "slNo": 375,
+      "rollNo": "CS-2F-375",
+      "usn": "4VV25CS125",
+      "name": "NAGARJUN M"
+    },
+    {
+      "slNo": 376,
+      "rollNo": "CS-2F-376",
+      "usn": "4VV25CS126",
+      "name": "NAGASHREE R PUJAR"
+    },
+    {
+      "slNo": 377,
+      "rollNo": "CS-2F-377",
+      "usn": "4VV25CS127",
+      "name": "NAGAVAJRA N"
+    },
+    {
+      "slNo": 378,
+      "rollNo": "CS-2F-378",
+      "usn": "4VV25CS128",
+      "name": "NAMAN DATTA A R"
+    },
+    {
+      "slNo": 379,
+      "rollNo": "CS-2F-379",
+      "usn": "4VV25CS256",
+      "name": "PARIKSHITH GOWDA"
+    }
+  ],
+  "G": [
+    {
+      "slNo": 380,
+      "rollNo": "CS-2G-380",
+      "usn": "4EV25CS117",
+      "name": "MONISHA G K"
+    },
+    {
+      "slNo": 381,
+      "rollNo": "CS-2G-381",
+      "usn": "4EV25CS121",
+      "name": "NAYANA M M"
+    },
+    {
+      "slNo": 382,
+      "rollNo": "CS-2G-382",
+      "usn": "4EV25CS125",
+      "name": "NISHCHITH RAJU"
+    },
+    {
+      "slNo": 383,
+      "rollNo": "CS-2G-383",
+      "usn": "4EV25CS126",
+      "name": "NISHCHITHA H S"
+    },
+    {
+      "slNo": 384,
+      "rollNo": "CS-2G-384",
+      "usn": "4EV25CS127",
+      "name": "NISHKA KIRAN"
+    },
+    {
+      "slNo": 385,
+      "rollNo": "CS-2G-385",
+      "usn": "4EV25CS128",
+      "name": "NITHIN MANJUNATH J K"
+    },
+    {
+      "slNo": 386,
+      "rollNo": "CS-2G-386",
+      "usn": "4EV25CS129",
+      "name": "NITHYASHREE R B"
+    },
+    {
+      "slNo": 387,
+      "rollNo": "CS-2G-387",
+      "usn": "4EV25CS130",
+      "name": "NYRUTHYA N M"
+    },
+    {
+      "slNo": 388,
+      "rollNo": "CS-2G-388",
+      "usn": "4EV25CS131",
+      "name": "P NAVYASHREE"
+    },
+    {
+      "slNo": 389,
+      "rollNo": "CS-2G-389",
+      "usn": "4EV25CS132",
+      "name": "PALGUNI N RAJ"
+    },
+    {
+      "slNo": 390,
+      "rollNo": "CS-2G-390",
+      "usn": "4EV25CS133",
+      "name": "POOJA N"
+    },
+    {
+      "slNo": 391,
+      "rollNo": "CS-2G-391",
+      "usn": "4EV25CS135",
+      "name": "POORVIKA M P"
+    },
+    {
+      "slNo": 392,
+      "rollNo": "CS-2G-392",
+      "usn": "4EV25CS136",
+      "name": "PRAJWAL GONI"
+    },
+    {
+      "slNo": 393,
+      "rollNo": "CS-2G-393",
+      "usn": "4EV25CS138",
+      "name": "PRATHAM T C"
+    },
+    {
+      "slNo": 394,
+      "rollNo": "CS-2G-394",
+      "usn": "4EV25CS139",
+      "name": "PRATHAP M M"
+    },
+    {
+      "slNo": 395,
+      "rollNo": "CS-2G-395",
+      "usn": "4EV25CS140",
+      "name": "PREETHAM M N"
+    },
+    {
+      "slNo": 396,
+      "rollNo": "CS-2G-396",
+      "usn": "4EV25CS141",
+      "name": "PREETHAM S P"
+    },
+    {
+      "slNo": 397,
+      "rollNo": "CS-2G-397",
+      "usn": "4EV25CS142",
+      "name": "PREETHI P"
+    },
+    {
+      "slNo": 398,
+      "rollNo": "CS-2G-398",
+      "usn": "4EV25CS143",
+      "name": "PREETI SAJJAN"
+    },
+    {
+      "slNo": 399,
+      "rollNo": "CS-2G-399",
+      "usn": "4EV25CS144",
+      "name": "PREETTAM RAJ M"
+    },
+    {
+      "slNo": 400,
+      "rollNo": "CS-2G-400",
+      "usn": "4TV25CS120",
+      "name": "NAMRATHA SURESH"
+    },
+    {
+      "slNo": 401,
+      "rollNo": "CS-2G-401",
+      "usn": "4TV25CS131",
+      "name": "NITIN MAHADEV B K"
+    },
+    {
+      "slNo": 402,
+      "rollNo": "CS-2G-402",
+      "usn": "4TV25CS133",
+      "name": "PALLAVI AMBIGER"
+    },
+    {
+      "slNo": 403,
+      "rollNo": "CS-2G-403",
+      "usn": "4TV25CS135",
+      "name": "POOJA B M"
+    },
+    {
+      "slNo": 404,
+      "rollNo": "CS-2G-404",
+      "usn": "4TV25CS137",
+      "name": "PRAKRUTHI J"
+    },
+    {
+      "slNo": 405,
+      "rollNo": "CS-2G-405",
+      "usn": "4TV25CS141",
+      "name": "PRASHAMSA K SHANKAR"
+    },
+    {
+      "slNo": 406,
+      "rollNo": "CS-2G-406",
+      "usn": "4TV25CS142",
+      "name": "PRATHAM J"
+    },
+    {
+      "slNo": 407,
+      "rollNo": "CS-2G-407",
+      "usn": "4TV25CS143",
+      "name": "PRATHEEK M"
+    },
+    {
+      "slNo": 408,
+      "rollNo": "CS-2G-408",
+      "usn": "4TV25CS144",
+      "name": "PRATHIKSHA D"
+    },
+    {
+      "slNo": 409,
+      "rollNo": "CS-2G-409",
+      "usn": "4TV25CS145",
+      "name": "PRATHIKSHA H K"
+    },
+    {
+      "slNo": 410,
+      "rollNo": "CS-2G-410",
+      "usn": "4TV25CS146",
+      "name": "PRATIBHA G N"
+    },
+    {
+      "slNo": 411,
+      "rollNo": "CS-2G-411",
+      "usn": "4TV25CS147",
+      "name": "PREETHAM C M"
+    },
+    {
+      "slNo": 412,
+      "rollNo": "CS-2G-412",
+      "usn": "4TV25CS149",
+      "name": "PREETHAM M P"
+    },
+    {
+      "slNo": 413,
+      "rollNo": "CS-2G-413",
+      "usn": "4TV25CS150",
+      "name": "PREETHAM R"
+    },
+    {
+      "slNo": 414,
+      "rollNo": "CS-2G-414",
+      "usn": "4TV25CS151",
+      "name": "PREETHAM SANTHOSH"
+    },
+    {
+      "slNo": 415,
+      "rollNo": "CS-2G-415",
+      "usn": "4TV25CS152",
+      "name": "PREETHAM U"
+    },
+    {
+      "slNo": 416,
+      "rollNo": "CS-2G-416",
+      "usn": "4TV25CS153",
+      "name": "PREETHAM Y M"
+    },
+    {
+      "slNo": 417,
+      "rollNo": "CS-2G-417",
+      "usn": "4TV25CS154",
+      "name": "PRISHA THIMMAIAH A"
+    },
+    {
+      "slNo": 418,
+      "rollNo": "CS-2G-418",
+      "usn": "4TV25CS155",
+      "name": "PRIYA P"
+    },
+    {
+      "slNo": 419,
+      "rollNo": "CS-2G-419",
+      "usn": "4TV25CS156",
+      "name": "PRIYALAKSHMI M"
+    },
+    {
+      "slNo": 420,
+      "rollNo": "CS-2G-420",
+      "usn": "4TV25CS157",
+      "name": "PRIYANKA AMARAVATHI"
+    },
+    {
+      "slNo": 421,
+      "rollNo": "CS-2G-421",
+      "usn": "4TV25CS158",
+      "name": "PRIYANKA M"
+    },
+    {
+      "slNo": 422,
+      "rollNo": "CS-2G-422",
+      "usn": "4TV25CS160",
+      "name": "PURVI ARADHYA"
+    },
+    {
+      "slNo": 423,
+      "rollNo": "CS-2G-423",
+      "usn": "4TV25CS162",
+      "name": "RAKESH SHREEKANTH M M"
+    },
+    {
+      "slNo": 424,
+      "rollNo": "CS-2G-424",
+      "usn": "4VV25CS129",
+      "name": "NAMITHA R REDDY"
+    },
+    {
+      "slNo": 425,
+      "rollNo": "CS-2G-425",
+      "usn": "4VV25CS130",
+      "name": "NAMRATHA ANANYA K"
+    },
+    {
+      "slNo": 426,
+      "rollNo": "CS-2G-426",
+      "usn": "4VV25CS131",
+      "name": "NANDAN J M"
+    },
+    {
+      "slNo": 427,
+      "rollNo": "CS-2G-427",
+      "usn": "4VV25CS132",
+      "name": "NARENDRA S N"
+    },
+    {
+      "slNo": 428,
+      "rollNo": "CS-2G-428",
+      "usn": "4VV25CS133",
+      "name": "NEHA PRASAD S"
+    },
+    {
+      "slNo": 429,
+      "rollNo": "CS-2G-429",
+      "usn": "4VV25CS134",
+      "name": "NIHAL URS M K"
+    },
+    {
+      "slNo": 430,
+      "rollNo": "CS-2G-430",
+      "usn": "4VV25CS135",
+      "name": "NIJAN D"
+    },
+    {
+      "slNo": 431,
+      "rollNo": "CS-2G-431",
+      "usn": "4VV25CS136",
+      "name": "NIRANJAN SWAMY M"
+    },
+    {
+      "slNo": 432,
+      "rollNo": "CS-2G-432",
+      "usn": "4VV25CS137",
+      "name": "NIREK JAIN THONIKADAVU"
+    },
+    {
+      "slNo": 433,
+      "rollNo": "CS-2G-433",
+      "usn": "4VV25CS138",
+      "name": "NISCHAL S KUMAR"
+    },
+    {
+      "slNo": 434,
+      "rollNo": "CS-2G-434",
+      "usn": "4VV25CS139",
+      "name": "NITHYASHREE S"
+    },
+    {
+      "slNo": 435,
+      "rollNo": "CS-2G-435",
+      "usn": "4VV25CS140",
+      "name": "PANCHAMI G"
+    },
+    {
+      "slNo": 436,
+      "rollNo": "CS-2G-436",
+      "usn": "4VV25CS141",
+      "name": "PAREEKSHITH RAJ S Y"
+    },
+    {
+      "slNo": 437,
+      "rollNo": "CS-2G-437",
+      "usn": "4VV25CS142",
+      "name": "PATTAN AYOOB KHAN"
+    },
+    {
+      "slNo": 438,
+      "rollNo": "CS-2G-438",
+      "usn": "4VV25CS143",
+      "name": "PAVAN R"
+    },
+    {
+      "slNo": 439,
+      "rollNo": "CS-2G-439",
+      "usn": "4VV25CS144",
+      "name": "PAVANI GOWDA S P"
+    },
+    {
+      "slNo": 440,
+      "rollNo": "CS-2G-440",
+      "usn": "4VV25CS145",
+      "name": "POORVITH S G"
+    },
+    {
+      "slNo": 441,
+      "rollNo": "CS-2G-441",
+      "usn": "4VV25CS146",
+      "name": "PRAGNA H"
+    },
+    {
+      "slNo": 442,
+      "rollNo": "CS-2G-442",
+      "usn": "4VV25CS147",
+      "name": "PRAJWAL M"
+    },
+    {
+      "slNo": 443,
+      "rollNo": "CS-2G-443",
+      "usn": "4VV25CS148",
+      "name": "PRAKRUTHI T S"
+    }
+  ],
+  "H": [
+    {
+      "slNo": 444,
+      "rollNo": "CS-2H-444",
+      "usn": "4EV25CS134",
+      "name": "POORNASHREE H"
+    },
+    {
+      "slNo": 445,
+      "rollNo": "CS-2H-445",
+      "usn": "4EV25CS137",
+      "name": "PRANAV P R"
+    },
+    {
+      "slNo": 446,
+      "rollNo": "CS-2H-446",
+      "usn": "4EV25CS145",
+      "name": "PRIYANKA T M"
+    },
+    {
+      "slNo": 447,
+      "rollNo": "CS-2H-447",
+      "usn": "4EV25CS146",
+      "name": "PUNEETH L J"
+    },
+    {
+      "slNo": 448,
+      "rollNo": "CS-2H-448",
+      "usn": "4EV25CS147",
+      "name": "PUNEETH M"
+    },
+    {
+      "slNo": 449,
+      "rollNo": "CS-2H-449",
+      "usn": "4EV25CS148",
+      "name": "PUNITH V"
+    },
+    {
+      "slNo": 450,
+      "rollNo": "CS-2H-450",
+      "usn": "4EV25CS149",
+      "name": "PUTTA SHANKAR PRASAD Y N"
+    },
+    {
+      "slNo": 451,
+      "rollNo": "CS-2H-451",
+      "usn": "4EV25CS150",
+      "name": "R SRIMAN NAARAYANAN"
+    },
+    {
+      "slNo": 452,
+      "rollNo": "CS-2H-452",
+      "usn": "4EV25CS151",
+      "name": "RACHANA H R"
+    },
+    {
+      "slNo": 453,
+      "rollNo": "CS-2H-453",
+      "usn": "4EV25CS152",
+      "name": "RAHUL GOWDA S"
+    },
+    {
+      "slNo": 454,
+      "rollNo": "CS-2H-454",
+      "usn": "4EV25CS153",
+      "name": "RAJESH R"
+    },
+    {
+      "slNo": 455,
+      "rollNo": "CS-2H-455",
+      "usn": "4EV25CS154",
+      "name": "RAJESHWARI RUDRAGOUDA PATIL"
+    },
+    {
+      "slNo": 456,
+      "rollNo": "CS-2H-456",
+      "usn": "4EV25CS155",
+      "name": "RAKSHA BHAT L"
+    },
+    {
+      "slNo": 457,
+      "rollNo": "CS-2H-457",
+      "usn": "4EV25CS156",
+      "name": "RAMYA V"
+    },
+    {
+      "slNo": 458,
+      "rollNo": "CS-2H-458",
+      "usn": "4EV25CS157",
+      "name": "RISHITH S GOWDA"
+    },
+    {
+      "slNo": 459,
+      "rollNo": "CS-2H-459",
+      "usn": "4EV25CS158",
+      "name": "ROHAN SHIVANAND KADADI"
+    },
+    {
+      "slNo": 460,
+      "rollNo": "CS-2H-460",
+      "usn": "4EV25CS159",
+      "name": "ROHITH SOMAYAJI S"
+    },
+    {
+      "slNo": 461,
+      "rollNo": "CS-2H-461",
+      "usn": "4EV25CS160",
+      "name": "ROSHAN S K"
+    },
+    {
+      "slNo": 462,
+      "rollNo": "CS-2H-462",
+      "usn": "4EV25CS161",
+      "name": "RUSHIL C Y"
+    },
+    {
+      "slNo": 463,
+      "rollNo": "CS-2H-463",
+      "usn": "4EV25CS162",
+      "name": "S ASHRESHA"
+    },
+    {
+      "slNo": 464,
+      "rollNo": "CS-2H-464",
+      "usn": "4EV25CS163",
+      "name": "SACHITH B O"
+    },
+    {
+      "slNo": 465,
+      "rollNo": "CS-2H-465",
+      "usn": "4EV25CS164",
+      "name": "SAGAR N"
+    },
+    {
+      "slNo": 466,
+      "rollNo": "CS-2H-466",
+      "usn": "4EV25CS165",
+      "name": "SAHANA S"
+    },
+    {
+      "slNo": 467,
+      "rollNo": "CS-2H-467",
+      "usn": "4EV25CS167",
+      "name": "SAI SANATH S"
+    },
+    {
+      "slNo": 468,
+      "rollNo": "CS-2H-468",
+      "usn": "4EV25CS169",
+      "name": "SANIKA K KUMAR"
+    },
+    {
+      "slNo": 469,
+      "rollNo": "CS-2H-469",
+      "usn": "4TV25CS023",
+      "name": "ASHWIKA V"
+    },
+    {
+      "slNo": 470,
+      "rollNo": "CS-2H-470",
+      "usn": "4TV25CS159",
+      "name": "PUNEETH S"
+    },
+    {
+      "slNo": 471,
+      "rollNo": "CS-2H-471",
+      "usn": "4TV25CS161",
+      "name": "RAJASHEKHARA SWAMY G S M"
+    },
+    {
+      "slNo": 472,
+      "rollNo": "CS-2H-472",
+      "usn": "4TV25CS164",
+      "name": "RAKSHITH GOWDA D S"
+    },
+    {
+      "slNo": 473,
+      "rollNo": "CS-2H-473",
+      "usn": "4TV25CS166",
+      "name": "RAMESH NAIK D"
+    },
+    {
+      "slNo": 474,
+      "rollNo": "CS-2H-474",
+      "usn": "4TV25CS167",
+      "name": "RANJITH M"
+    },
+    {
+      "slNo": 475,
+      "rollNo": "CS-2H-475",
+      "usn": "4TV25CS168",
+      "name": "RATHAN A V"
+    },
+    {
+      "slNo": 476,
+      "rollNo": "CS-2H-476",
+      "usn": "4TV25CS170",
+      "name": "REETHU K"
+    },
+    {
+      "slNo": 477,
+      "rollNo": "CS-2H-477",
+      "usn": "4TV25CS171",
+      "name": "RESHMA H R"
+    },
+    {
+      "slNo": 478,
+      "rollNo": "CS-2H-478",
+      "usn": "4TV25CS172",
+      "name": "RISHIKA M"
+    },
+    {
+      "slNo": 479,
+      "rollNo": "CS-2H-479",
+      "usn": "4TV25CS173",
+      "name": "ROHIT SUBHAS BIRADAR"
+    },
+    {
+      "slNo": 480,
+      "rollNo": "CS-2H-480",
+      "usn": "4TV25CS174",
+      "name": "ROHITH R V"
+    },
+    {
+      "slNo": 481,
+      "rollNo": "CS-2H-481",
+      "usn": "4TV25CS175",
+      "name": "SAANCHI A N"
+    },
+    {
+      "slNo": 482,
+      "rollNo": "CS-2H-482",
+      "usn": "4TV25CS176",
+      "name": "SAANVI M P"
+    },
+    {
+      "slNo": 483,
+      "rollNo": "CS-2H-483",
+      "usn": "4TV25CS180",
+      "name": "SAMARTH M GOWDA"
+    },
+    {
+      "slNo": 484,
+      "rollNo": "CS-2H-484",
+      "usn": "4TV25CS184",
+      "name": "SANJANA J M"
+    },
+    {
+      "slNo": 485,
+      "rollNo": "CS-2H-485",
+      "usn": "4TV25CS185",
+      "name": "SANJANA M S"
+    },
+    {
+      "slNo": 486,
+      "rollNo": "CS-2H-486",
+      "usn": "4TV25CS188",
+      "name": "SAYED ABBAS S A"
+    },
+    {
+      "slNo": 487,
+      "rollNo": "CS-2H-487",
+      "usn": "4TV25CS189",
+      "name": "SHARATHBABU M C"
+    },
+    {
+      "slNo": 488,
+      "rollNo": "CS-2H-488",
+      "usn": "4VV25CS149",
+      "name": "PRAMATH P"
+    },
+    {
+      "slNo": 489,
+      "rollNo": "CS-2H-489",
+      "usn": "4VV25CS150",
+      "name": "PRASIDDH R"
+    },
+    {
+      "slNo": 490,
+      "rollNo": "CS-2H-490",
+      "usn": "4VV25CS152",
+      "name": "PRATHIBHA ANAND B D"
+    },
+    {
+      "slNo": 491,
+      "rollNo": "CS-2H-491",
+      "usn": "4VV25CS153",
+      "name": "PREETHAM BHARADWAJ T V"
+    },
+    {
+      "slNo": 492,
+      "rollNo": "CS-2H-492",
+      "usn": "4VV25CS154",
+      "name": "PREETHAM GOWDA G"
+    },
+    {
+      "slNo": 493,
+      "rollNo": "CS-2H-493",
+      "usn": "4VV25CS155",
+      "name": "PRITHVIRAJ P PARADESHI"
+    },
+    {
+      "slNo": 494,
+      "rollNo": "CS-2H-494",
+      "usn": "4VV25CS156",
+      "name": "R H RAHUL"
+    },
+    {
+      "slNo": 495,
+      "rollNo": "CS-2H-495",
+      "usn": "4VV25CS157",
+      "name": "R MANOJ GOWDA"
+    },
+    {
+      "slNo": 496,
+      "rollNo": "CS-2H-496",
+      "usn": "4VV25CS158",
+      "name": "RACHANA"
+    },
+    {
+      "slNo": 497,
+      "rollNo": "CS-2H-497",
+      "usn": "4VV25CS159",
+      "name": "RACHANA H B"
+    },
+    {
+      "slNo": 498,
+      "rollNo": "CS-2H-498",
+      "usn": "4VV25CS160",
+      "name": "RAHUL M"
+    },
+    {
+      "slNo": 499,
+      "rollNo": "CS-2H-499",
+      "usn": "4VV25CS162",
+      "name": "RAJATH Y"
+    },
+    {
+      "slNo": 500,
+      "rollNo": "CS-2H-500",
+      "usn": "4VV25CS163",
+      "name": "RAJATHKUMAR S K"
+    },
+    {
+      "slNo": 501,
+      "rollNo": "CS-2H-501",
+      "usn": "4VV25CS164",
+      "name": "RATHAN K B"
+    },
+    {
+      "slNo": 502,
+      "rollNo": "CS-2H-502",
+      "usn": "4VV25CS165",
+      "name": "RAYAN V JAIN"
+    },
+    {
+      "slNo": 503,
+      "rollNo": "CS-2H-503",
+      "usn": "4VV25CS166",
+      "name": "RIDDHI SINGH"
+    },
+    {
+      "slNo": 504,
+      "rollNo": "CS-2H-504",
+      "usn": "4VV25CS167",
+      "name": "ROHAN ANIL JAVALEKAR"
+    },
+    {
+      "slNo": 505,
+      "rollNo": "CS-2H-505",
+      "usn": "4VV25CS168",
+      "name": "ROSAN"
+    },
+    {
+      "slNo": 506,
+      "rollNo": "CS-2H-506",
+      "usn": "4VV25CS169",
+      "name": "RUTHVIK S"
+    },
+    {
+      "slNo": 507,
+      "rollNo": "CS-2H-507",
+      "usn": "4VV25CS170",
+      "name": "S AMRUTH"
+    },
+    {
+      "slNo": 508,
+      "rollNo": "CS-2H-508",
+      "usn": "4VV25CS171",
+      "name": "S ATHARVA"
+    }
+  ],
+  "I": [
+    {
+      "slNo": 509,
+      "rollNo": "CS-2I-509",
+      "usn": "4EV25CS166",
+      "name": "SAI PRAKASH S"
+    },
+    {
+      "slNo": 510,
+      "rollNo": "CS-2I-510",
+      "usn": "4EV25CS168",
+      "name": "SAMARTH H M"
+    },
+    {
+      "slNo": 511,
+      "rollNo": "CS-2I-511",
+      "usn": "4EV25CS170",
+      "name": "SANJANA C"
+    },
+    {
+      "slNo": 512,
+      "rollNo": "CS-2I-512",
+      "usn": "4EV25CS171",
+      "name": "SANJANA K S"
+    },
+    {
+      "slNo": 513,
+      "rollNo": "CS-2I-513",
+      "usn": "4EV25CS172",
+      "name": "SANJANA M S"
+    },
+    {
+      "slNo": 514,
+      "rollNo": "CS-2I-514",
+      "usn": "4EV25CS173",
+      "name": "SANJAY A"
+    },
+    {
+      "slNo": 515,
+      "rollNo": "CS-2I-515",
+      "usn": "4EV25CS174",
+      "name": "SANJAY KUMAR B N"
+    },
+    {
+      "slNo": 516,
+      "rollNo": "CS-2I-516",
+      "usn": "4EV25CS175",
+      "name": "SATVIK T H"
+    },
+    {
+      "slNo": 517,
+      "rollNo": "CS-2I-517",
+      "usn": "4EV25CS176",
+      "name": "SHARAN KUMAR K S"
+    },
+    {
+      "slNo": 518,
+      "rollNo": "CS-2I-518",
+      "usn": "4EV25CS177",
+      "name": "SHARANYA B S BHAT"
+    },
+    {
+      "slNo": 519,
+      "rollNo": "CS-2I-519",
+      "usn": "4EV25CS178",
+      "name": "SHARANYA N"
+    },
+    {
+      "slNo": 520,
+      "rollNo": "CS-2I-520",
+      "usn": "4EV25CS179",
+      "name": "SHASHANK H P"
+    },
+    {
+      "slNo": 521,
+      "rollNo": "CS-2I-521",
+      "usn": "4EV25CS180",
+      "name": "SHASHWATH KUSHALAPPA B P"
+    },
+    {
+      "slNo": 522,
+      "rollNo": "CS-2I-522",
+      "usn": "4EV25CS181",
+      "name": "SHILPA POL"
+    },
+    {
+      "slNo": 523,
+      "rollNo": "CS-2I-523",
+      "usn": "4EV25CS182",
+      "name": "SHREENIVAS REDDY P"
+    },
+    {
+      "slNo": 524,
+      "rollNo": "CS-2I-524",
+      "usn": "4EV25CS183",
+      "name": "SHREESHA NAGENDRA GOWDA"
+    },
+    {
+      "slNo": 525,
+      "rollNo": "CS-2I-525",
+      "usn": "4TV25CS177",
+      "name": "SAHANA S MAJJAGI"
+    },
+    {
+      "slNo": 526,
+      "rollNo": "CS-2I-526",
+      "usn": "4TV25CS178",
+      "name": "SAHEB GOUDA"
+    },
+    {
+      "slNo": 527,
+      "rollNo": "CS-2I-527",
+      "usn": "4TV25CS179",
+      "name": "SAMARTH B P"
+    },
+    {
+      "slNo": 528,
+      "rollNo": "CS-2I-528",
+      "usn": "4TV25CS181",
+      "name": "SANJAN M GULIGI"
+    },
+    {
+      "slNo": 529,
+      "rollNo": "CS-2I-529",
+      "usn": "4TV25CS182",
+      "name": "SANJANA G C"
+    },
+    {
+      "slNo": 530,
+      "rollNo": "CS-2I-530",
+      "usn": "4TV25CS183",
+      "name": "SANJANA H B"
+    },
+    {
+      "slNo": 531,
+      "rollNo": "CS-2I-531",
+      "usn": "4TV25CS186",
+      "name": "SANTOSH RYAKA"
+    },
+    {
+      "slNo": 532,
+      "rollNo": "CS-2I-532",
+      "usn": "4TV25CS187",
+      "name": "SARVESH M"
+    },
+    {
+      "slNo": 533,
+      "rollNo": "CS-2I-533",
+      "usn": "4TV25CS190",
+      "name": "SHASHIDHAR"
+    },
+    {
+      "slNo": 534,
+      "rollNo": "CS-2I-534",
+      "usn": "4TV25CS191",
+      "name": "SHASHIDHAR S HUGAR"
+    },
+    {
+      "slNo": 535,
+      "rollNo": "CS-2I-535",
+      "usn": "4TV25CS192",
+      "name": "SHIREESH M"
+    },
+    {
+      "slNo": 536,
+      "rollNo": "CS-2I-536",
+      "usn": "4TV25CS193",
+      "name": "SHISHIRA H V"
+    },
+    {
+      "slNo": 537,
+      "rollNo": "CS-2I-537",
+      "usn": "4TV25CS194",
+      "name": "SHISHIRASHREE M"
+    },
+    {
+      "slNo": 538,
+      "rollNo": "CS-2I-538",
+      "usn": "4TV25CS195",
+      "name": "SHREYA D"
+    },
+    {
+      "slNo": 539,
+      "rollNo": "CS-2I-539",
+      "usn": "4TV25CS196",
+      "name": "SHREYA M GOWDA"
+    },
+    {
+      "slNo": 540,
+      "rollNo": "CS-2I-540",
+      "usn": "4TV25CS197",
+      "name": "SHREYA R"
+    },
+    {
+      "slNo": 541,
+      "rollNo": "CS-2I-541",
+      "usn": "4TV25CS198",
+      "name": "SHREYAS S"
+    },
+    {
+      "slNo": 542,
+      "rollNo": "CS-2I-542",
+      "usn": "4TV25CS199",
+      "name": "SHREYAS SUNIL GURAV"
+    },
+    {
+      "slNo": 543,
+      "rollNo": "CS-2I-543",
+      "usn": "4TV25CS201",
+      "name": "SIMRA FATHIMA ALTAF"
+    },
+    {
+      "slNo": 544,
+      "rollNo": "CS-2I-544",
+      "usn": "4TV25CS202",
+      "name": "SNEHA J"
+    },
+    {
+      "slNo": 545,
+      "rollNo": "CS-2I-545",
+      "usn": "4TV25CS203",
+      "name": "SONAKSHI T"
+    },
+    {
+      "slNo": 546,
+      "rollNo": "CS-2I-546",
+      "usn": "4TV25CS205",
+      "name": "SPANDANA K R"
+    },
+    {
+      "slNo": 547,
+      "rollNo": "CS-2I-547",
+      "usn": "4TV25CS206",
+      "name": "SPOORTHI JAKATI"
+    },
+    {
+      "slNo": 548,
+      "rollNo": "CS-2I-548",
+      "usn": "4TV25CS207",
+      "name": "SPRUHA GUPTHA"
+    },
+    {
+      "slNo": 549,
+      "rollNo": "CS-2I-549",
+      "usn": "4VV25CS172",
+      "name": "SAANVI H V"
+    },
+    {
+      "slNo": 550,
+      "rollNo": "CS-2I-550",
+      "usn": "4VV25CS173",
+      "name": "SAARTHAK SHEKAR S"
+    },
+    {
+      "slNo": 551,
+      "rollNo": "CS-2I-551",
+      "usn": "4VV25CS174",
+      "name": "SACHITH M D"
+    },
+    {
+      "slNo": 552,
+      "rollNo": "CS-2I-552",
+      "usn": "4VV25CS175",
+      "name": "SAGAR S"
+    },
+    {
+      "slNo": 553,
+      "rollNo": "CS-2I-553",
+      "usn": "4VV25CS176",
+      "name": "SAGAR SUDHIR AGARWAL"
+    },
+    {
+      "slNo": 554,
+      "rollNo": "CS-2I-554",
+      "usn": "4VV25CS177",
+      "name": "SAHANA"
+    },
+    {
+      "slNo": 555,
+      "rollNo": "CS-2I-555",
+      "usn": "4VV25CS178",
+      "name": "SAMANVITHA ANANTHKAR M S"
+    },
+    {
+      "slNo": 556,
+      "rollNo": "CS-2I-556",
+      "usn": "4VV25CS179",
+      "name": "SAMARTH J"
+    },
+    {
+      "slNo": 557,
+      "rollNo": "CS-2I-557",
+      "usn": "4VV25CS180",
+      "name": "SAMEEKSHA G M"
+    },
+    {
+      "slNo": 558,
+      "rollNo": "CS-2I-558",
+      "usn": "4VV25CS181",
+      "name": "SANJEEV B"
+    },
+    {
+      "slNo": 559,
+      "rollNo": "CS-2I-559",
+      "usn": "4VV25CS182",
+      "name": "SAPTHASHREE A"
+    },
+    {
+      "slNo": 560,
+      "rollNo": "CS-2I-560",
+      "usn": "4VV25CS183",
+      "name": "SARVAJITH K V"
+    },
+    {
+      "slNo": 561,
+      "rollNo": "CS-2I-561",
+      "usn": "4VV25CS184",
+      "name": "SAURAV ANANTHKAR M S"
+    },
+    {
+      "slNo": 562,
+      "rollNo": "CS-2I-562",
+      "usn": "4VV25CS185",
+      "name": "SHAAN SOMANNA P N"
+    },
+    {
+      "slNo": 563,
+      "rollNo": "CS-2I-563",
+      "usn": "4VV25CS186",
+      "name": "SHARATBABU SUNILKUMAR BAGEWADI"
+    },
+    {
+      "slNo": 564,
+      "rollNo": "CS-2I-564",
+      "usn": "4VV25CS187",
+      "name": "SHARATH G K"
+    },
+    {
+      "slNo": 565,
+      "rollNo": "CS-2I-565",
+      "usn": "4VV25CS188",
+      "name": "SHARATH M N"
+    },
+    {
+      "slNo": 566,
+      "rollNo": "CS-2I-566",
+      "usn": "4VV25CS189",
+      "name": "SHISHIR GOWDA S"
+    },
+    {
+      "slNo": 567,
+      "rollNo": "CS-2I-567",
+      "usn": "4VV25CS190",
+      "name": "SHIVU"
+    },
+    {
+      "slNo": 568,
+      "rollNo": "CS-2I-568",
+      "usn": "4VV25CS191",
+      "name": "SHOBITH P"
+    },
+    {
+      "slNo": 569,
+      "rollNo": "CS-2I-569",
+      "usn": "4VV25CS192",
+      "name": "SHRAVANTH KUMAR M"
+    },
+    {
+      "slNo": 570,
+      "rollNo": "CS-2I-570",
+      "usn": "4VV25CS193",
+      "name": "SHREE PRIYA N S"
+    }
+  ],
+  "J": [
+    {
+      "slNo": 571,
+      "rollNo": "CS-2J-571",
+      "usn": "4EV25CS184",
+      "name": "SHREYA K P"
+    },
+    {
+      "slNo": 572,
+      "rollNo": "CS-2J-572",
+      "usn": "4EV25CS185",
+      "name": "SHREYA PUJARI"
+    },
+    {
+      "slNo": 573,
+      "rollNo": "CS-2J-573",
+      "usn": "4EV25CS186",
+      "name": "SHREYAS G T"
+    },
+    {
+      "slNo": 574,
+      "rollNo": "CS-2J-574",
+      "usn": "4EV25CS187",
+      "name": "SHREYAS H R"
+    },
+    {
+      "slNo": 575,
+      "rollNo": "CS-2J-575",
+      "usn": "4EV25CS188",
+      "name": "SHWETHA H S"
+    },
+    {
+      "slNo": 576,
+      "rollNo": "CS-2J-576",
+      "usn": "4EV25CS189",
+      "name": "SIDDAMALLU"
+    },
+    {
+      "slNo": 577,
+      "rollNo": "CS-2J-577",
+      "usn": "4EV25CS190",
+      "name": "SIDDARTH POLICE PATIL"
+    },
+    {
+      "slNo": 578,
+      "rollNo": "CS-2J-578",
+      "usn": "4EV25CS191",
+      "name": "SIDDESH R"
+    },
+    {
+      "slNo": 579,
+      "rollNo": "CS-2J-579",
+      "usn": "4EV25CS192",
+      "name": "SINCHANA B C"
+    },
+    {
+      "slNo": 580,
+      "rollNo": "CS-2J-580",
+      "usn": "4EV25CS193",
+      "name": "SINCHANA K"
+    },
+    {
+      "slNo": 581,
+      "rollNo": "CS-2J-581",
+      "usn": "4EV25CS194",
+      "name": "SNEHA HARALAYYA"
+    },
+    {
+      "slNo": 582,
+      "rollNo": "CS-2J-582",
+      "usn": "4EV25CS195",
+      "name": "SOUMYA B LAKMAPUR"
+    },
+    {
+      "slNo": 583,
+      "rollNo": "CS-2J-583",
+      "usn": "4EV25CS196",
+      "name": "SOWNDARYA G"
+    },
+    {
+      "slNo": 584,
+      "rollNo": "CS-2J-584",
+      "usn": "4EV25CS197",
+      "name": "SRINIVAS ATHREYAS V"
+    },
+    {
+      "slNo": 585,
+      "rollNo": "CS-2J-585",
+      "usn": "4EV25CS198",
+      "name": "SRINIVAS P"
+    },
+    {
+      "slNo": 586,
+      "rollNo": "CS-2J-586",
+      "usn": "4EV25CS199",
+      "name": "SRUJAN JAIN N"
+    },
+    {
+      "slNo": 587,
+      "rollNo": "CS-2J-587",
+      "usn": "4EV25CS200",
+      "name": "SRUSHTI"
+    },
+    {
+      "slNo": 588,
+      "rollNo": "CS-2J-588",
+      "usn": "4EV25CS201",
+      "name": "SUHAS BASAPPA MALI"
+    },
+    {
+      "slNo": 589,
+      "rollNo": "CS-2J-589",
+      "usn": "4EV25CS202",
+      "name": "SUHAS K"
+    },
+    {
+      "slNo": 590,
+      "rollNo": "CS-2J-590",
+      "usn": "4EV25CS203",
+      "name": "SUHAS N"
+    },
+    {
+      "slNo": 591,
+      "rollNo": "CS-2J-591",
+      "usn": "4EV25CS204",
+      "name": "SUHAS P"
+    },
+    {
+      "slNo": 592,
+      "rollNo": "CS-2J-592",
+      "usn": "4EV25CS205",
+      "name": "SUJAL SANJAY KATAGERI"
+    },
+    {
+      "slNo": 593,
+      "rollNo": "CS-2J-593",
+      "usn": "4EV25CS206",
+      "name": "SUJAY R"
+    },
+    {
+      "slNo": 594,
+      "rollNo": "CS-2J-594",
+      "usn": "4EV25CS207",
+      "name": "SUMEDHA I"
+    },
+    {
+      "slNo": 595,
+      "rollNo": "CS-2J-595",
+      "usn": "4TV25CS200",
+      "name": "SIDHARTH HANISH"
+    },
+    {
+      "slNo": 596,
+      "rollNo": "CS-2J-596",
+      "usn": "4TV25CS204",
+      "name": "SONASHREE M S"
+    },
+    {
+      "slNo": 597,
+      "rollNo": "CS-2J-597",
+      "usn": "4TV25CS208",
+      "name": "SREELEKSHMI M"
+    },
+    {
+      "slNo": 598,
+      "rollNo": "CS-2J-598",
+      "usn": "4TV25CS209",
+      "name": "SRUSTI M U"
+    },
+    {
+      "slNo": 599,
+      "rollNo": "CS-2J-599",
+      "usn": "4TV25CS210",
+      "name": "SUJAN"
+    },
+    {
+      "slNo": 600,
+      "rollNo": "CS-2J-600",
+      "usn": "4TV25CS211",
+      "name": "SUJAN KUMAR T S"
+    },
+    {
+      "slNo": 601,
+      "rollNo": "CS-2J-601",
+      "usn": "4TV25CS212",
+      "name": "SUMUKHA S"
+    },
+    {
+      "slNo": 602,
+      "rollNo": "CS-2J-602",
+      "usn": "4TV25CS213",
+      "name": "SUPRIT RAVINDRA MENASINAKAI"
+    },
+    {
+      "slNo": 603,
+      "rollNo": "CS-2J-603",
+      "usn": "4TV25CS214",
+      "name": "SUPRIYA N R"
+    },
+    {
+      "slNo": 604,
+      "rollNo": "CS-2J-604",
+      "usn": "4TV25CS216",
+      "name": "TANMAYE P"
+    },
+    {
+      "slNo": 605,
+      "rollNo": "CS-2J-605",
+      "usn": "4TV25CS217",
+      "name": "TARUN M"
+    },
+    {
+      "slNo": 606,
+      "rollNo": "CS-2J-606",
+      "usn": "4TV25CS219",
+      "name": "THANVI C U"
+    },
+    {
+      "slNo": 607,
+      "rollNo": "CS-2J-607",
+      "usn": "4TV25CS220",
+      "name": "THARUN SHETTY K P"
+    },
+    {
+      "slNo": 608,
+      "rollNo": "CS-2J-608",
+      "usn": "4TV25CS221",
+      "name": "THEJAS L"
+    },
+    {
+      "slNo": 609,
+      "rollNo": "CS-2J-609",
+      "usn": "4TV25CS222",
+      "name": "THRINESH L"
+    },
+    {
+      "slNo": 610,
+      "rollNo": "CS-2J-610",
+      "usn": "4TV25CS223",
+      "name": "THUSHARI BOJAMMA K B"
+    },
+    {
+      "slNo": 611,
+      "rollNo": "CS-2J-611",
+      "usn": "4TV25CS224",
+      "name": "TRILOK K"
+    },
+    {
+      "slNo": 612,
+      "rollNo": "CS-2J-612",
+      "usn": "4TV25CS225",
+      "name": "TUSHAR S"
+    },
+    {
+      "slNo": 613,
+      "rollNo": "CS-2J-613",
+      "usn": "4TV25CS227",
+      "name": "VAISHNAVI S KORI"
+    },
+    {
+      "slNo": 614,
+      "rollNo": "CS-2J-614",
+      "usn": "4TV25CS230",
+      "name": "VARSHA G H"
+    },
+    {
+      "slNo": 615,
+      "rollNo": "CS-2J-615",
+      "usn": "4VV25CS194",
+      "name": "SHREELAKSHMI B L"
+    },
+    {
+      "slNo": 616,
+      "rollNo": "CS-2J-616",
+      "usn": "4VV25CS195",
+      "name": "SHREENIVASA H J"
+    },
+    {
+      "slNo": 617,
+      "rollNo": "CS-2J-617",
+      "usn": "4VV25CS196",
+      "name": "SHREYA N"
+    },
+    {
+      "slNo": 618,
+      "rollNo": "CS-2J-618",
+      "usn": "4VV25CS197",
+      "name": "SHREYA R"
+    },
+    {
+      "slNo": 619,
+      "rollNo": "CS-2J-619",
+      "usn": "4VV25CS198",
+      "name": "SHREYA V NAYAK"
+    },
+    {
+      "slNo": 620,
+      "rollNo": "CS-2J-620",
+      "usn": "4VV25CS199",
+      "name": "SHREYAS D"
+    },
+    {
+      "slNo": 621,
+      "rollNo": "CS-2J-621",
+      "usn": "4VV25CS200",
+      "name": "SHREYASGOWDA T N"
+    },
+    {
+      "slNo": 622,
+      "rollNo": "CS-2J-622",
+      "usn": "4VV25CS201",
+      "name": "SHUBHA M G"
+    },
+    {
+      "slNo": 623,
+      "rollNo": "CS-2J-623",
+      "usn": "4VV25CS202",
+      "name": "SIDDHARTH GOWDA K R"
+    },
+    {
+      "slNo": 624,
+      "rollNo": "CS-2J-624",
+      "usn": "4VV25CS203",
+      "name": "SINCHANA K"
+    },
+    {
+      "slNo": 625,
+      "rollNo": "CS-2J-625",
+      "usn": "4VV25CS204",
+      "name": "SINCHANA R"
+    },
+    {
+      "slNo": 626,
+      "rollNo": "CS-2J-626",
+      "usn": "4VV25CS205",
+      "name": "SITHAMSHU Y R"
+    },
+    {
+      "slNo": 627,
+      "rollNo": "CS-2J-627",
+      "usn": "4VV25CS206",
+      "name": "SNEHA R"
+    },
+    {
+      "slNo": 628,
+      "rollNo": "CS-2J-628",
+      "usn": "4VV25CS207",
+      "name": "SPANDANA B C"
+    },
+    {
+      "slNo": 629,
+      "rollNo": "CS-2J-629",
+      "usn": "4VV25CS208",
+      "name": "SPOORTHI S"
+    },
+    {
+      "slNo": 630,
+      "rollNo": "CS-2J-630",
+      "usn": "4VV25CS209",
+      "name": "SRUJAN J"
+    },
+    {
+      "slNo": 631,
+      "rollNo": "CS-2J-631",
+      "usn": "4VV25CS210",
+      "name": "SRUJAN S IJARI"
+    },
+    {
+      "slNo": 632,
+      "rollNo": "CS-2J-632",
+      "usn": "4VV25CS211",
+      "name": "SUHAS M G"
+    },
+    {
+      "slNo": 633,
+      "rollNo": "CS-2J-633",
+      "usn": "4VV25CS212",
+      "name": "SUHAS R"
+    },
+    {
+      "slNo": 634,
+      "rollNo": "CS-2J-634",
+      "usn": "4VV25CS230",
+      "name": "VAINAVI LOKESH"
+    }
+  ],
+  "K": [
+    {
+      "slNo": 635,
+      "rollNo": "CS-2K-635",
+      "usn": "4EV25CS208",
+      "name": "SUPRITHA M"
+    },
+    {
+      "slNo": 636,
+      "rollNo": "CS-2K-636",
+      "usn": "4EV25CS209",
+      "name": "SURABHI R"
+    },
+    {
+      "slNo": 637,
+      "rollNo": "CS-2K-637",
+      "usn": "4EV25CS210",
+      "name": "SURESH ASHOK KIRANAGI"
+    },
+    {
+      "slNo": 638,
+      "rollNo": "CS-2K-638",
+      "usn": "4EV25CS211",
+      "name": "SWAROOP BHUJABALLI AKIWATE"
+    },
+    {
+      "slNo": 639,
+      "rollNo": "CS-2K-639",
+      "usn": "4EV25CS212",
+      "name": "SWASTHIK"
+    },
+    {
+      "slNo": 640,
+      "rollNo": "CS-2K-640",
+      "usn": "4EV25CS213",
+      "name": "T V AJAY"
+    },
+    {
+      "slNo": 641,
+      "rollNo": "CS-2K-641",
+      "usn": "4EV25CS214",
+      "name": "TEJASHWINI P"
+    },
+    {
+      "slNo": 642,
+      "rollNo": "CS-2K-642",
+      "usn": "4EV25CS215",
+      "name": "TEJU B M"
+    },
+    {
+      "slNo": 643,
+      "rollNo": "CS-2K-643",
+      "usn": "4EV25CS216",
+      "name": "THANUSHREE"
+    },
+    {
+      "slNo": 644,
+      "rollNo": "CS-2K-644",
+      "usn": "4EV25CS217",
+      "name": "THRISHA H N"
+    },
+    {
+      "slNo": 645,
+      "rollNo": "CS-2K-645",
+      "usn": "4EV25CS218",
+      "name": "THRISHA N G"
+    },
+    {
+      "slNo": 646,
+      "rollNo": "CS-2K-646",
+      "usn": "4EV25CS219",
+      "name": "THYAGARAJU S N"
+    },
+    {
+      "slNo": 647,
+      "rollNo": "CS-2K-647",
+      "usn": "4EV25CS220",
+      "name": "ULLAS H J"
+    },
+    {
+      "slNo": 648,
+      "rollNo": "CS-2K-648",
+      "usn": "4EV25CS221",
+      "name": "ULLAS K"
+    },
+    {
+      "slNo": 649,
+      "rollNo": "CS-2K-649",
+      "usn": "4EV25CS222",
+      "name": "ULLHAS Y KUMAR"
+    },
+    {
+      "slNo": 650,
+      "rollNo": "CS-2K-650",
+      "usn": "4EV25CS223",
+      "name": "UME SABA"
+    },
+    {
+      "slNo": 651,
+      "rollNo": "CS-2K-651",
+      "usn": "4EV25CS225",
+      "name": "USHARANI"
+    },
+    {
+      "slNo": 652,
+      "rollNo": "CS-2K-652",
+      "usn": "4EV25CS226",
+      "name": "VAIBHAVI B K"
+    },
+    {
+      "slNo": 653,
+      "rollNo": "CS-2K-653",
+      "usn": "4EV25CS227",
+      "name": "VANDANA V"
+    },
+    {
+      "slNo": 654,
+      "rollNo": "CS-2K-654",
+      "usn": "4EV25CS228",
+      "name": "VARAGIRI DESAI"
+    },
+    {
+      "slNo": 655,
+      "rollNo": "CS-2K-655",
+      "usn": "4EV25CS229",
+      "name": "VARSHITHA"
+    },
+    {
+      "slNo": 656,
+      "rollNo": "CS-2K-656",
+      "usn": "4TV25CS163",
+      "name": "RAKSHA G"
+    },
+    {
+      "slNo": 657,
+      "rollNo": "CS-2K-657",
+      "usn": "4TV25CS169",
+      "name": "RAVI M"
+    },
+    {
+      "slNo": 658,
+      "rollNo": "CS-2K-658",
+      "usn": "4TV25CS215",
+      "name": "SWARNA N"
+    },
+    {
+      "slNo": 659,
+      "rollNo": "CS-2K-659",
+      "usn": "4TV25CS218",
+      "name": "THANUSHREE B"
+    },
+    {
+      "slNo": 660,
+      "rollNo": "CS-2K-660",
+      "usn": "4TV25CS226",
+      "name": "UMAIMA SARWATH"
+    },
+    {
+      "slNo": 661,
+      "rollNo": "CS-2K-661",
+      "usn": "4TV25CS228",
+      "name": "VARALAKSHMI S NAYAK"
+    },
+    {
+      "slNo": 662,
+      "rollNo": "CS-2K-662",
+      "usn": "4TV25CS229",
+      "name": "VARSHA"
+    },
+    {
+      "slNo": 663,
+      "rollNo": "CS-2K-663",
+      "usn": "4TV25CS231",
+      "name": "VARSHA K V"
+    },
+    {
+      "slNo": 664,
+      "rollNo": "CS-2K-664",
+      "usn": "4TV25CS232",
+      "name": "VARSHA SHRINIVAS SONTAKKI"
+    },
+    {
+      "slNo": 665,
+      "rollNo": "CS-2K-665",
+      "usn": "4TV25CS233",
+      "name": "VARSHITHA S M"
+    },
+    {
+      "slNo": 666,
+      "rollNo": "CS-2K-666",
+      "usn": "4TV25CS235",
+      "name": "VIKAS M S"
+    },
+    {
+      "slNo": 667,
+      "rollNo": "CS-2K-667",
+      "usn": "4TV25CS236",
+      "name": "VINAY KUMAR R"
+    },
+    {
+      "slNo": 668,
+      "rollNo": "CS-2K-668",
+      "usn": "4TV25CS238",
+      "name": "VISMAI R PATEL"
+    },
+    {
+      "slNo": 669,
+      "rollNo": "CS-2K-669",
+      "usn": "4TV25CS239",
+      "name": "VISMAY PATEL"
+    },
+    {
+      "slNo": 670,
+      "rollNo": "CS-2K-670",
+      "usn": "4TV25CS242",
+      "name": "YASHASWINI P"
+    },
+    {
+      "slNo": 671,
+      "rollNo": "CS-2K-671",
+      "usn": "4TV25CS243",
+      "name": "YATHIN G"
+    },
+    {
+      "slNo": 672,
+      "rollNo": "CS-2K-672",
+      "usn": "4TV25CS245",
+      "name": "YUKTHA P PILLAY"
+    },
+    {
+      "slNo": 673,
+      "rollNo": "CS-2K-673",
+      "usn": "4TV25CS246",
+      "name": "YUKTHA S GOWDA"
+    },
+    {
+      "slNo": 674,
+      "rollNo": "CS-2K-674",
+      "usn": "4VV25CS008",
+      "name": "ADITI K KULKARNI"
+    },
+    {
+      "slNo": 675,
+      "rollNo": "CS-2K-675",
+      "usn": "4VV25CS213",
+      "name": "SUJAL U"
+    },
+    {
+      "slNo": 676,
+      "rollNo": "CS-2K-676",
+      "usn": "4VV25CS214",
+      "name": "SUJAN M"
+    },
+    {
+      "slNo": 677,
+      "rollNo": "CS-2K-677",
+      "usn": "4VV25CS215",
+      "name": "SUMUKH S"
+    },
+    {
+      "slNo": 678,
+      "rollNo": "CS-2K-678",
+      "usn": "4VV25CS216",
+      "name": "SUMUKHI S"
+    },
+    {
+      "slNo": 679,
+      "rollNo": "CS-2K-679",
+      "usn": "4VV25CS217",
+      "name": "SWAPNIL A J"
+    },
+    {
+      "slNo": 680,
+      "rollNo": "CS-2K-680",
+      "usn": "4VV25CS218",
+      "name": "SYED MUSTAQIM"
+    },
+    {
+      "slNo": 681,
+      "rollNo": "CS-2K-681",
+      "usn": "4VV25CS219",
+      "name": "TANU A T"
+    },
+    {
+      "slNo": 682,
+      "rollNo": "CS-2K-682",
+      "usn": "4VV25CS220",
+      "name": "TANVI S"
+    },
+    {
+      "slNo": 683,
+      "rollNo": "CS-2K-683",
+      "usn": "4VV25CS221",
+      "name": "TEJAS C"
+    },
+    {
+      "slNo": 684,
+      "rollNo": "CS-2K-684",
+      "usn": "4VV25CS222",
+      "name": "TEJAS R"
+    },
+    {
+      "slNo": 685,
+      "rollNo": "CS-2K-685",
+      "usn": "4VV25CS223",
+      "name": "TENZIN KUNCHOK"
+    },
+    {
+      "slNo": 686,
+      "rollNo": "CS-2K-686",
+      "usn": "4VV25CS224",
+      "name": "THANUSH R"
+    },
+    {
+      "slNo": 687,
+      "rollNo": "CS-2K-687",
+      "usn": "4VV25CS225",
+      "name": "THANUSHREE R"
+    },
+    {
+      "slNo": 688,
+      "rollNo": "CS-2K-688",
+      "usn": "4VV25CS226",
+      "name": "THEJAS K B"
+    },
+    {
+      "slNo": 689,
+      "rollNo": "CS-2K-689",
+      "usn": "4VV25CS227",
+      "name": "THEJASHWINI S"
+    },
+    {
+      "slNo": 690,
+      "rollNo": "CS-2K-690",
+      "usn": "4VV25CS228",
+      "name": "THRISHA G P"
+    },
+    {
+      "slNo": 691,
+      "rollNo": "CS-2K-691",
+      "usn": "4VV25CS231",
+      "name": "VAISHNAVI G"
+    },
+    {
+      "slNo": 692,
+      "rollNo": "CS-2K-692",
+      "usn": "4VV25CS232",
+      "name": "VAISHNVI GUPTA"
+    },
+    {
+      "slNo": 693,
+      "rollNo": "CS-2K-693",
+      "usn": "4VV25CS233",
+      "name": "VARSHA"
+    },
+    {
+      "slNo": 694,
+      "rollNo": "CS-2K-694",
+      "usn": "4VV25CS234",
+      "name": "VARSHITH H P"
+    }
+  ],
+  "L": [
+    {
+      "slNo": 695,
+      "rollNo": "CS-2L-695",
+      "usn": "4EV25CS224",
+      "name": "USHA H"
+    },
+    {
+      "slNo": 696,
+      "rollNo": "CS-2L-696",
+      "usn": "4EV25CS230",
+      "name": "VARUN PATEL"
+    },
+    {
+      "slNo": 697,
+      "rollNo": "CS-2L-697",
+      "usn": "4EV25CS231",
+      "name": "VARUN R S"
+    },
+    {
+      "slNo": 698,
+      "rollNo": "CS-2L-698",
+      "usn": "4EV25CS232",
+      "name": "VASISTA V"
+    },
+    {
+      "slNo": 699,
+      "rollNo": "CS-2L-699",
+      "usn": "4EV25CS233",
+      "name": "VENKATSHESH M"
+    },
+    {
+      "slNo": 700,
+      "rollNo": "CS-2L-700",
+      "usn": "4EV25CS234",
+      "name": "VENUGOPAL K S"
+    },
+    {
+      "slNo": 701,
+      "rollNo": "CS-2L-701",
+      "usn": "4EV25CS235",
+      "name": "VIDHYASHREE S Y"
+    },
+    {
+      "slNo": 702,
+      "rollNo": "CS-2L-702",
+      "usn": "4EV25CS236",
+      "name": "VIDYASHREE K P"
+    },
+    {
+      "slNo": 703,
+      "rollNo": "CS-2L-703",
+      "usn": "4EV25CS237",
+      "name": "VIJAY G"
+    },
+    {
+      "slNo": 704,
+      "rollNo": "CS-2L-704",
+      "usn": "4EV25CS238",
+      "name": "VIJAY M"
+    },
+    {
+      "slNo": 705,
+      "rollNo": "CS-2L-705",
+      "usn": "4EV25CS239",
+      "name": "VINANTHI MANOHARI V"
+    },
+    {
+      "slNo": 706,
+      "rollNo": "CS-2L-706",
+      "usn": "4EV25CS240",
+      "name": "VINAY M"
+    },
+    {
+      "slNo": 707,
+      "rollNo": "CS-2L-707",
+      "usn": "4EV25CS241",
+      "name": "VISHWAS PRAKASH KOKKANAVAR"
+    },
+    {
+      "slNo": 708,
+      "rollNo": "CS-2L-708",
+      "usn": "4EV25CS242",
+      "name": "Y C MANISH CHANDRU"
+    },
+    {
+      "slNo": 709,
+      "rollNo": "CS-2L-709",
+      "usn": "4EV25CS243",
+      "name": "YADUNANDAN P"
+    },
+    {
+      "slNo": 710,
+      "rollNo": "CS-2L-710",
+      "usn": "4EV25CS244",
+      "name": "YAJVAN GOWDA M G"
+    },
+    {
+      "slNo": 711,
+      "rollNo": "CS-2L-711",
+      "usn": "4EV25CS245",
+      "name": "YASHAS M"
+    },
+    {
+      "slNo": 712,
+      "rollNo": "CS-2L-712",
+      "usn": "4EV25CS246",
+      "name": "YASHASWINI R"
+    },
+    {
+      "slNo": 713,
+      "rollNo": "CS-2L-713",
+      "usn": "4EV25CS247",
+      "name": "YASHWANTH"
+    },
+    {
+      "slNo": 714,
+      "rollNo": "CS-2L-714",
+      "usn": "4EV25CS248",
+      "name": "YASHWANTHRAJU C R"
+    },
+    {
+      "slNo": 715,
+      "rollNo": "CS-2L-715",
+      "usn": "4EV25CS249",
+      "name": "YATHISH R"
+    },
+    {
+      "slNo": 716,
+      "rollNo": "CS-2L-716",
+      "usn": "4EV25CS250",
+      "name": "YUVARAJ H Y"
+    },
+    {
+      "slNo": 717,
+      "rollNo": "CS-2L-717",
+      "usn": "4TV25CS003",
+      "name": "ADITI"
+    },
+    {
+      "slNo": 718,
+      "rollNo": "CS-2L-718",
+      "usn": "4TV25CS009",
+      "name": "AKASH K GOWDA"
+    },
+    {
+      "slNo": 719,
+      "rollNo": "CS-2L-719",
+      "usn": "4TV25CS045",
+      "name": "DHANIK N S"
+    },
+    {
+      "slNo": 720,
+      "rollNo": "CS-2L-720",
+      "usn": "4TV25CS084",
+      "name": "KASIB JAVEED PASHA"
+    },
+    {
+      "slNo": 721,
+      "rollNo": "CS-2L-721",
+      "usn": "4TV25CS101",
+      "name": "LALANTHI C V"
+    },
+    {
+      "slNo": 722,
+      "rollNo": "CS-2L-722",
+      "usn": "4TV25CS110",
+      "name": "MANYA N L"
+    },
+    {
+      "slNo": 723,
+      "rollNo": "CS-2L-723",
+      "usn": "4TV25CS112",
+      "name": "MITHUN KUMAR K S"
+    },
+    {
+      "slNo": 724,
+      "rollNo": "CS-2L-724",
+      "usn": "4TV25CS130",
+      "name": "NITHIN R"
+    },
+    {
+      "slNo": 725,
+      "rollNo": "CS-2L-725",
+      "usn": "4TV25CS148",
+      "name": "PREETHAM M"
+    },
+    {
+      "slNo": 726,
+      "rollNo": "CS-2L-726",
+      "usn": "4TV25CS234",
+      "name": "VIKAS M"
+    },
+    {
+      "slNo": 727,
+      "rollNo": "CS-2L-727",
+      "usn": "4TV25CS237",
+      "name": "VINOD C H"
+    },
+    {
+      "slNo": 728,
+      "rollNo": "CS-2L-728",
+      "usn": "4TV25CS240",
+      "name": "Y PRAJNA"
+    },
+    {
+      "slNo": 729,
+      "rollNo": "CS-2L-729",
+      "usn": "4TV25CS241",
+      "name": "YASHASWINI I R"
+    },
+    {
+      "slNo": 730,
+      "rollNo": "CS-2L-730",
+      "usn": "4TV25CS244",
+      "name": "YUKTHA G C"
+    },
+    {
+      "slNo": 731,
+      "rollNo": "CS-2L-731",
+      "usn": "4TV25CS247",
+      "name": "YUKTHASHREE M S"
+    },
+    {
+      "slNo": 732,
+      "rollNo": "CS-2L-732",
+      "usn": "4TV25CS248",
+      "name": "YUKTHI R U"
+    },
+    {
+      "slNo": 733,
+      "rollNo": "CS-2L-733",
+      "usn": "4TV25CS249",
+      "name": "ZAID KHAN"
+    },
+    {
+      "slNo": 734,
+      "rollNo": "CS-2L-734",
+      "usn": "4VV25CS011",
+      "name": "AISHWARYA M"
+    },
+    {
+      "slNo": 735,
+      "rollNo": "CS-2L-735",
+      "usn": "4VV25CS014",
+      "name": "AMULYA D"
+    },
+    {
+      "slNo": 736,
+      "rollNo": "CS-2L-736",
+      "usn": "4VV25CS069",
+      "name": "HARSHITHA P"
+    },
+    {
+      "slNo": 737,
+      "rollNo": "CS-2L-737",
+      "usn": "4VV25CS071",
+      "name": "HEMANTH GOWDA K S"
+    },
+    {
+      "slNo": 738,
+      "rollNo": "CS-2L-738",
+      "usn": "4VV25CS095",
+      "name": "KRUTHI A"
+    },
+    {
+      "slNo": 739,
+      "rollNo": "CS-2L-739",
+      "usn": "4VV25CS235",
+      "name": "VARUN GOWDA P"
+    },
+    {
+      "slNo": 740,
+      "rollNo": "CS-2L-740",
+      "usn": "4VV25CS236",
+      "name": "VIBHU G S"
+    },
+    {
+      "slNo": 741,
+      "rollNo": "CS-2L-741",
+      "usn": "4VV25CS237",
+      "name": "VIGNESH Y"
+    },
+    {
+      "slNo": 742,
+      "rollNo": "CS-2L-742",
+      "usn": "4VV25CS238",
+      "name": "VINUTHA H S"
+    },
+    {
+      "slNo": 743,
+      "rollNo": "CS-2L-743",
+      "usn": "4VV25CS239",
+      "name": "VINYA N"
+    },
+    {
+      "slNo": 744,
+      "rollNo": "CS-2L-744",
+      "usn": "4VV25CS240",
+      "name": "VISHNU VARDHANA M"
+    },
+    {
+      "slNo": 745,
+      "rollNo": "CS-2L-745",
+      "usn": "4VV25CS241",
+      "name": "VISHRUTH DAS"
+    },
+    {
+      "slNo": 746,
+      "rollNo": "CS-2L-746",
+      "usn": "4VV25CS242",
+      "name": "VIVEK VARMA P"
+    },
+    {
+      "slNo": 747,
+      "rollNo": "CS-2L-747",
+      "usn": "4VV25CS243",
+      "name": "YADUNANDANA G S"
+    },
+    {
+      "slNo": 748,
+      "rollNo": "CS-2L-748",
+      "usn": "4VV25CS244",
+      "name": "YASHAS GOWDA C M"
+    },
+    {
+      "slNo": 749,
+      "rollNo": "CS-2L-749",
+      "usn": "4VV25CS245",
+      "name": "YASHAS K J"
+    },
+    {
+      "slNo": 750,
+      "rollNo": "CS-2L-750",
+      "usn": "4VV25CS246",
+      "name": "YASHAS KUMAR K"
+    },
+    {
+      "slNo": 751,
+      "rollNo": "CS-2L-751",
+      "usn": "4VV25CS247",
+      "name": "YASHAS PARASHAR V"
+    },
+    {
+      "slNo": 752,
+      "rollNo": "CS-2L-752",
+      "usn": "4VV25CS248",
+      "name": "YASHAS PATEL N K"
+    },
+    {
+      "slNo": 753,
+      "rollNo": "CS-2L-753",
+      "usn": "4VV25CS249",
+      "name": "YASHAS R"
+    },
+    {
+      "slNo": 754,
+      "rollNo": "CS-2L-754",
+      "usn": "4VV25CS250",
+      "name": "YASHWANTH M S"
+    },
+    {
+      "slNo": 755,
+      "rollNo": "CS-2L-755",
+      "usn": "4VV25CS251",
+      "name": "YASHWANTH S"
+    },
+    {
+      "slNo": 756,
+      "rollNo": "CS-2L-756",
+      "usn": "4VV25CS252",
+      "name": "YOGENDRA H K"
+    },
+    {
+      "slNo": 757,
+      "rollNo": "CS-2L-757",
+      "usn": "4VV25CS253",
+      "name": "YOJITH H KUMAR"
+    },
+    {
+      "slNo": 758,
+      "rollNo": "CS-2L-758",
+      "usn": "4VV25CS254",
+      "name": "ZIDAN AHMED SIDDIQUI"
+    },
+    {
+      "slNo": 759,
+      "rollNo": "CS-2L-759",
+      "usn": "4VV25CS255",
+      "name": "ZUHAIR MOHAMMED ZIAUDDIN"
+    }
+  ]
+}

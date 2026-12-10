@@ -55,11 +55,16 @@ export const teacherApi = {
   // Session management
   getClasses:            () => apiRequest('/teacher/classes'),
   getSubjects:           () => apiRequest('/teacher/subjects'),
-  startSession:          (data) => apiRequest('/sessions/start', { method: 'POST', body: JSON.stringify(data) }),
-  endSession:            (id) => apiRequest(`/sessions/${id}/end`, { method: 'POST' }),
-  getActiveSession:      () => apiRequest('/sessions/active'),
+  startSession:                 (data) => apiRequest('/sessions/start', { method: 'POST', body: JSON.stringify(data) }),
+  endSession:                   (id) => apiRequest(`/sessions/${id}/end`, { method: 'POST' }),
+  completeSensorAttendance:     (id, data = {}) => apiRequest(`/sessions/${id}/complete-sensor`, { method: 'POST', body: JSON.stringify(data) }),
+  getActiveSession:             () => apiRequest('/sessions/active'),
   getSessionAttendance:  (id) => apiRequest(`/sessions/${id}/attendance`),
-  getAllSessions:         () => apiRequest('/sessions/all'),
+  getSessionRoster:             (id) => apiRequest(`/sessions/${id}/roster`),
+  saveManualAttendance:         (id, data) => apiRequest(`/sessions/${id}/manual-attendance`, { method: 'POST', body: JSON.stringify(data) }),
+  submitManualSectionAttendance:(data) => apiRequest('/attendance/manual-section', { method: 'POST', body: JSON.stringify(data) }),
+  getManualSectionAttendance:   (date, section) => apiRequest(`/attendance/manual-section?date=${encodeURIComponent(date)}&section=${encodeURIComponent(section)}`),
+  getAllSessions:                () => apiRequest('/sessions/all'),
 
   // Scan (same endpoint STM32 will call)
   processScan: (data) => apiRequest('/scan', { method: 'POST', body: JSON.stringify(data) }),
@@ -78,8 +83,12 @@ export const teacherApi = {
   reviewVerification:  (data) => apiRequest('/verification/review', { method: 'POST', body: JSON.stringify(data) }),
 
   // Reports
-  getReportCopy:  (sessionId) => apiRequest(`/reports/copy?session_id=${sessionId}`),
-  exportCsv:      (sessionId) => apiRequest(`/reports/csv?session_id=${sessionId}`),
+  getReportSummary:        (sessionId) => apiRequest(`/reports/summary?session_id=${sessionId}`),
+  getReportCopy:           (sessionId, type) => apiRequest(`/reports/copy?session_id=${sessionId}${type ? `&type=${type}` : ''}`),
+  exportCsv:               (sessionId, type) => apiRequest(`/reports/csv?session_id=${sessionId}${type ? `&type=${type}` : ''}`),
+  getGeneratedReports:     () => apiRequest('/reports/generated'),
+  copyGeneratedReport:     (reportId) => apiRequest(`/reports/generated/${reportId}/copy`),
+  exportGeneratedReportCsv:(reportId) => apiRequest(`/reports/generated/${reportId}/csv`),
 
   // Teacher profile
   getProfile: () => apiRequest('/teacher/profile'),

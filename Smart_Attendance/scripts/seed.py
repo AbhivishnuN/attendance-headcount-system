@@ -10,6 +10,7 @@ backend_dir = os.path.abspath(os.path.join(current_dir, "..", "backend"))
 if backend_dir not in sys.path:
     sys.path.insert(0, backend_dir)
 
+from sqlalchemy import inspect, text
 from app.database.session import Base, engine, SessionLocal
 from app.models import (
     RoleEnum,
@@ -33,9 +34,19 @@ from app.services.security import hash_password
 
 
 def ensure_tables():
-    """Ensure all database tables exist."""
+    """Ensure all database tables and optional columns exist."""
     print(" Ensuring database tables exist...")
     Base.metadata.create_all(bind=engine)
+    inspector = inspect(engine)
+    if "students" in inspector.get_table_names():
+        cols = {c["name"] for c in inspector.get_columns("students")}
+        with engine.begin() as conn:
+            if "usn" not in cols:
+                conn.execute(text("ALTER TABLE students ADD COLUMN usn VARCHAR(50)"))
+                conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_students_usn ON students (usn)"))
+            if "rfid_uid" not in cols:
+                conn.execute(text("ALTER TABLE students ADD COLUMN rfid_uid VARCHAR(50)"))
+                conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_students_rfid_uid ON students (rfid_uid)"))
 
 
 def seed_teachers_from_csv(db, csv_path: str):
@@ -171,6 +182,132 @@ def seed_students_from_csv(db, csv_path: str):
     db.commit()
     print(f"   Successfully processed {len(created_students)} new students.")
     return created_students
+
+
+CSE_A_STUDENTS = [
+    "Mr. ANIRUDDH M",
+    "Mrs. ANKITA",
+    "Mrs. ASHA MOHAN DODDAGOUDRA",
+    "Mr. ATHISH SRINIVAS",
+    "Mr. B G CHANDRASHEKAR",
+    "Mrs. RACHANA B",
+    "Mr. ABHEESHT KRISHNA PRASAD SHARMA",
+    "Mr. ABHIVISHNU N",
+    "Mrs. AISHWARYA B",
+    "Mrs. AISHWARYA FAKKIRAPPA TALWAR",
+    "Mrs. AISHWARYA M GOWDA",
+    "Mr. AJAY MAHADEV NAROTE",
+    "Mr. AKASH GADI",
+    "Mr. AKASHA",
+    "Mr. AKBAR H KADURU",
+    "Mr. AKUL P YADAV",
+    "Mr. ALAMURU SARATH KUMAR REDDY",
+    "Mrs. AMULYA A",
+    "Mrs. AMULYA DIVAKAR",
+    "Mrs. AMULYA G",
+    "Mrs. ANANYA S",
+    "Mrs. ANANYA Y K",
+    "Mrs. ANJALI D S",
+    "Mrs. APEKSHA N",
+    "Mr. ARYAN SAGAR SETTY",
+    "Mr. AVANEESH K",
+    "Mrs. B H VACHANASREE",
+    "Mr. KAUTILYA N P",
+    "Mrs. A MANASA",
+    "Mrs. A PRAKRUTI REDDY",
+    "Mrs. AADYA M",
+    "Mr. ABHAY GAGAN BEERALA",
+    "Mr. ABHISHEK PRIYA S",
+    "Mrs. ADHVI H C",
+    "Mrs. ADITHI M",
+    "Mr. ADITYA MANOHAR",
+    "Mrs. AISHWARYA KAMAL",
+    "Mr. AKHILESH K",
+    "Mr. AMIT KASHYAP",
+    "Mr. ANANTH JANAMATTI",
+    "Mrs. ANANYA V M",
+    "Mr. ANIRUDH M V",
+    "Mr. ANISH M S",
+    "Mr. ANISH S KUMAR",
+    "Mrs. ANITA TONY POOVATHINGAL",
+    "Mrs. ANNAPOORNA N",
+    "Mr. PRATHAM H S",
+    "Mrs. SHREYA R",
+    "Mr. VAIBHAV S GOWDA",
+]
+
+
+def seed_cse_a_students(db):
+    """Idempotently seed the 49 students belonging to section CSE A."""
+    print(" Seeding CSE A (49 students)...")
+    cse_a_cls = db.query(Class).filter(Class.name == "CSE A").first()
+    if not cse_a_cls:
+        cse_a_cls = Class(name="CSE A", department="CSE", semester=3, section="A", is_active=True)
+        db.add(cse_a_cls)
+        db.flush()
+
+    # Keep placeholder demo login student separate from the 49 official CSE A roster
+    demo_stu = db.query(Student).filter(Student.roll_no == "vvce25cse0354").first()
+    if demo_stu and demo_stu.class_id == cse_a_cls.id:
+        legacy_cls = db.query(Class).filter(Class.name == "CSE-6A").first()
+        if legacy_cls:
+            demo_stu.class_id = legacy_cls.id
+
+    default_pw_hash = hash_password("student")
+    added_count = 0
+
+    for idx, full_name in enumerate(CSE_A_STUDENTS, start=1):
+        # Check if already seeded under CSE A to avoid duplicates
+        existing = (
+            db.query(Student)
+            .filter(Student.class_id == cse_a_cls.id, Student.name == full_name)
+            .first()
+        )
+        if existing:
+            continue
+
+        roll_key = f"CSEA-{idx:02d}"
+        username = f"csea_{idx:02d}"
+        card_placeholder = f"UNMAPPED-CSEA-{idx:02d}"
+
+        user = db.query(User).filter(User.username == username).first()
+        if not user:
+            user = User(
+                username=username,
+                email=f"{username}@vvce.ac.in",
+                hashed_password=default_pw_hash,
+                role=RoleEnum.STUDENT,
+                is_active=True,
+            )
+            db.add(user)
+            db.flush()
+
+        # Also check if a student with this roll_no/user_id exists
+        existing_by_roll = db.query(Student).filter(
+            (Student.roll_no == roll_key) | (Student.user_id == user.id)
+        ).first()
+        if existing_by_roll:
+            continue
+
+        student = Student(
+            user_id=user.id,
+            roll_no=roll_key,
+            student_id=card_placeholder,
+            usn=None,
+            rfid_uid=None,
+            name=full_name,
+            department="CSE",
+            semester=3,
+            section="A",
+            class_id=cse_a_cls.id,
+            is_active=True,
+        )
+        db.add(student)
+        added_count += 1
+
+    db.commit()
+    total_cse_a = db.query(Student).filter(Student.class_id == cse_a_cls.id, Student.is_active == True).count()
+    print(f"   Added {added_count} new CSE A students. Total active in CSE A: {total_cse_a}.")
 
 
 def seed_subjects_and_timetable(db):
@@ -401,6 +538,7 @@ def main():
     parser = argparse.ArgumentParser(description="Seed Database for Smart Attendance Management System")
     parser.add_argument("--students-csv", default=os.path.join(current_dir, "students_sample.csv"), help="Path to students CSV file")
     parser.add_argument("--teachers-csv", default=os.path.join(current_dir, "teachers_sample.csv"), help="Path to teachers CSV file")
+    parser.add_argument("--with-sample-sessions", action="store_true", help="Also create sample test sessions/attendance")
     args = parser.parse_args()
 
     ensure_tables()
@@ -409,8 +547,10 @@ def main():
         seed_teachers_from_csv(db, args.teachers_csv)
         seed_students_from_csv(db, args.students_csv)
         seed_subjects_and_timetable(db)
+        seed_cse_a_students(db)
         seed_default_headcount_settings(db)
-        seed_sample_sessions_and_attendance(db)
+        if args.with_sample_sessions:
+            seed_sample_sessions_and_attendance(db)
         print_summary(db)
     finally:
         db.close()

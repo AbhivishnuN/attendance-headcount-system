@@ -116,6 +116,8 @@ class Student(Base):
     user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False, index=True)
     roll_no = Column(String(50), unique=True, index=True, nullable=False)
     student_id = Column(String(50), unique=True, index=True, nullable=False)  # RFID / Barcode Card identifier
+    usn = Column(String(50), unique=True, index=True, nullable=True, default=None)
+    rfid_uid = Column(String(50), unique=True, index=True, nullable=True, default=None)
     name = Column(String(120), nullable=False, index=True)
     department = Column(String(100), nullable=False, index=True)
     semester = Column(Integer, nullable=False, index=True)
@@ -405,3 +407,56 @@ class AttendanceIssueRequest(Base):
     student = relationship("Student", back_populates="issue_requests")
     session = relationship("AttendanceSession", back_populates="issue_requests")
     resolver = relationship("User", foreign_keys=[resolved_by_user_id])
+
+
+# -------------------------------------------------------------
+# 15. ManualSectionAttendance Model (Roster-based Manual Attendance)
+# -------------------------------------------------------------
+class ManualSectionAttendance(Base):
+    __tablename__ = "manual_section_attendance"
+
+    id = Column(Integer, primary_key=True, index=True)
+    date = Column(String(20), nullable=False, index=True)
+    section = Column(String(10), nullable=False, index=True)
+    sl_no = Column(Integer, nullable=False)
+    roll_no = Column(String(50), nullable=False, index=True)
+    usn = Column(String(50), nullable=False, index=True)
+    student_name = Column(String(150), nullable=False)
+    status = Column(SQLEnum(AttendanceStatus), default=AttendanceStatus.PRESENT, nullable=False, index=True)
+    teacher_id = Column(Integer, ForeignKey("teachers.id", ondelete="SET NULL"), nullable=True, index=True)
+    session_id = Column(Integer, ForeignKey("attendance_sessions.id", ondelete="SET NULL"), nullable=True, index=True)
+    submitted_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint("date", "section", "usn", name="uq_manual_att_date_sec_usn"),
+        Index("idx_manual_att_date_sec", "date", "section"),
+    )
+
+    teacher = relationship("Teacher")
+    session = relationship("AttendanceSession")
+
+
+# -------------------------------------------------------------
+# 16. GeneratedReport Model (Auto-Generated Sensor & Manual Reports)
+# -------------------------------------------------------------
+class GeneratedReport(Base):
+    __tablename__ = "generated_reports"
+
+    id = Column(Integer, primary_key=True, index=True)
+    session_id = Column(Integer, ForeignKey("attendance_sessions.id", ondelete="CASCADE"), nullable=False, index=True)
+    teacher_id = Column(Integer, ForeignKey("teachers.id", ondelete="CASCADE"), nullable=False, index=True)
+    report_type = Column(String(20), nullable=False, index=True)  # "sensor" or "manual"
+    section = Column(String(50), nullable=False, index=True)
+    subject = Column(String(200), nullable=True)
+    date = Column(String(20), nullable=False, index=True)
+    total_students = Column(Integer, default=0, nullable=False)
+    present_count = Column(Integer, default=0, nullable=False)
+    absent_count = Column(Integer, default=0, nullable=False)
+    ai_headcount = Column(Integer, nullable=True)
+    attendance_percentage = Column(String(10), default="0.0", nullable=False)
+    filename = Column(String(255), nullable=False)
+    rows_json = Column(Text, nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False, index=True)
+
+    teacher = relationship("Teacher")
+    session = relationship("AttendanceSession")
