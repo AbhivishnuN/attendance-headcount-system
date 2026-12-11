@@ -1,8 +1,10 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import inspect, text
-from app.database.session import Base, engine
+from app.database.session import Base, engine, SessionLocal
 import app.models  # Ensures all models are registered
+from app.models import User, Teacher, Student, Class, Subject, RoleEnum
+from app.services.security import hash_password
 
 # Import routers
 from app.routers import auth, student, teacher, camera
@@ -66,3 +68,78 @@ def root():
 @app.get("/health")
 def health_check():
     return {"status": "healthy", "database": "connected"}
+
+
+@app.on_event("startup")
+def bootstrap_master_data_if_empty():
+    """On a fresh deployment DB, seed demo accounts, classes (CSE A-L), and subjects."""
+    db = SessionLocal()
+    try:
+        if db.query(Teacher).count() == 0:
+            u_tch = db.query(User).filter(User.username == "vv34").first()
+            if not u_tch:
+                u_tch = User(
+                    username="vv34",
+                    email="vv34@faculty.vvce.internal",
+                    hashed_password=hash_password("Teacher@123"),
+                    role=RoleEnum.TEACHER,
+                    is_active=True,
+                )
+                db.add(u_tch)
+                db.flush()
+            db.add(Teacher(user_id=u_tch.id, employee_id="vv34", name="Prof. VVCE Faculty", department="CSE", is_active=True))
+
+        for sec in ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"]:
+            cname = f"CSE {sec}"
+            if not db.query(Class).filter(Class.name == cname).first():
+                db.add(Class(name=cname, department="CSE", semester=3, section=sec, is_active=True))
+
+        default_subjects = [
+            ("1BITMA301", "Mathematics-III for IT Stream"),
+            ("1BCSDS302", "Data Structures"),
+            ("1BCSOS303", "Operating System"),
+            ("1BCSCO304", "Computer Organization"),
+            ("1BCSDL305", "Data Structures Laboratory"),
+            ("1BCSEL306", "Embedded IoT Laboratory"),
+            ("1BCSOO307", "Object Oriented Programming with Java"),
+            ("1BUHVK308", "Universal Human Values"),
+            ("MNC1BNSSK301 / 1BNCCK301 / 1BPHEK301", "NSS / NCC / Physical Education (PE)"),
+            ("IBMADS301", "Additional Mathematics / Bridge Course"),
+            ("YOGA", "Yoga"),
+        ]
+        for code, name in default_subjects:
+            if not db.query(Subject).filter(Subject.code == code).first():
+                db.add(Subject(code=code, name=name, department="CSE", semester=3, is_active=True))
+
+        db.flush()
+        if db.query(Student).filter(Student.roll_no == "vvce25cse0354").first() is None:
+            u_stu = db.query(User).filter(User.username == "vvce25cse0354").first()
+            if not u_stu:
+                u_stu = User(
+                    username="vvce25cse0354",
+                    email="vvce25cse0354@vvce.ac.in",
+                    hashed_password=hash_password("student"),
+                    role=RoleEnum.STUDENT,
+                    is_active=True,
+                )
+                db.add(u_stu)
+                db.flush()
+            cse_a = db.query(Class).filter(Class.name == "CSE A").first()
+            db.add(Student(
+                user_id=u_stu.id,
+                roll_no="vvce25cse0354",
+                student_id="STU-RFID-0354",
+                name="VVCE Student",
+                department="CSE",
+                semester=3,
+                section="A",
+                class_id=cse_a.id if cse_a else None,
+                is_active=True,
+            ))
+
+        db.commit()
+    except Exception as exc:
+        db.rollback()
+        print(f"Bootstrap notice: {exc}")
+    finally:
+        db.close()

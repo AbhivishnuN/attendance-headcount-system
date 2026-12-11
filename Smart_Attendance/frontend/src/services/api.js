@@ -1,7 +1,7 @@
-// Centralized API client - all requests go to FastAPI backend via Vite proxy
+// Centralized API client - uses VITE_API_URL in production (Vercel) or Vite proxy locally
 // Token from localStorage is attached to every request automatically
 
-const BASE_URL = ''
+const BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '')
 
 export async function apiRequest(endpoint, options = {}) {
   const token = localStorage.getItem('smart_attendance_token')
