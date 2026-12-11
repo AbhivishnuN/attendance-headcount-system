@@ -437,7 +437,7 @@ class ManualSectionAttendance(Base):
 
 
 # -------------------------------------------------------------
-# 16. GeneratedReport Model (Auto-Generated Sensor & Manual Reports)
+# 16. GeneratedReport Model (Auto-Generated Sensor Reports)
 # -------------------------------------------------------------
 class GeneratedReport(Base):
     __tablename__ = "generated_reports"
@@ -460,3 +460,25 @@ class GeneratedReport(Base):
 
     teacher = relationship("Teacher")
     session = relationship("AttendanceSession")
+
+
+# -------------------------------------------------------------
+# 17. ManualAttendanceReport Model (Fully Decoupled from Sensor Sessions)
+# -------------------------------------------------------------
+class ManualAttendanceReport(Base):
+    __tablename__ = "manual_attendance_reports"
+
+    id = Column(Integer, primary_key=True, index=True)
+    teacher_id = Column(Integer, ForeignKey("teachers.id", ondelete="CASCADE"), nullable=False, index=True)
+    section = Column(String(50), nullable=False, index=True)
+    subject = Column(String(200), nullable=True)
+    date = Column(String(20), nullable=False, index=True)
+    total_students = Column(Integer, default=0, nullable=False)
+    present_count = Column(Integer, default=0, nullable=False)
+    absent_count = Column(Integer, default=0, nullable=False)
+    attendance_percentage = Column(String(10), default="0.0", nullable=False)
+    filename = Column(String(255), nullable=False)
+    rows_json = Column(Text, nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False, index=True)
+
+    teacher = relationship("Teacher")

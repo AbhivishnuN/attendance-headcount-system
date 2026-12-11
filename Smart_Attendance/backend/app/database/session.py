@@ -9,15 +9,20 @@ DEFAULT_DB_FILE = BASE_DIR / "smart_attendance.db"
 DEFAULT_DB_URL = f"sqlite:///{DEFAULT_DB_FILE.as_posix()}"
 
 DATABASE_URL = os.getenv("DATABASE_URL", DEFAULT_DB_URL)
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
 
 connect_args = {}
+engine_kwargs = {"echo": False, "pool_pre_ping": True}
 if DATABASE_URL.startswith("sqlite"):
     connect_args = {"check_same_thread": False}
+else:
+    engine_kwargs["pool_recycle"] = 300
 
 engine = create_engine(
     DATABASE_URL,
     connect_args=connect_args,
-    echo=False,
+    **engine_kwargs,
 )
 
 # Enforce foreign key constraints in SQLite

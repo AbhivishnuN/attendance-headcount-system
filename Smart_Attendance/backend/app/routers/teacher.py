@@ -26,6 +26,7 @@ from app.models import (
     AttendanceIssueRequest,
     ManualSectionAttendance,
     GeneratedReport,
+    ManualAttendanceReport,
     SessionStatus,
     AttendanceStatus,
     VerificationStatus,
@@ -120,6 +121,7 @@ def _serialize_generated_report(rep: GeneratedReport) -> dict:
         rows = []
     return {
         "id": rep.id,
+        "report_key": f"sensor-{rep.id}",
         "session_id": rep.session_id,
         "report_type": rep.report_type,
         "section": rep.section,
@@ -129,6 +131,30 @@ def _serialize_generated_report(rep: GeneratedReport) -> dict:
         "present_count": rep.present_count,
         "absent_count": rep.absent_count,
         "ai_headcount": rep.ai_headcount,
+        "attendance_percentage": rep.attendance_percentage,
+        "filename": rep.filename,
+        "rows": rows,
+        "created_at": rep.created_at.isoformat() if rep.created_at else None,
+    }
+
+
+def _serialize_manual_report(rep: ManualAttendanceReport) -> dict:
+    try:
+        rows = json.loads(rep.rows_json) if rep.rows_json else []
+    except Exception:
+        rows = []
+    return {
+        "id": rep.id,
+        "report_key": f"manual-{rep.id}",
+        "session_id": None,
+        "report_type": "manual",
+        "section": rep.section,
+        "subject": rep.subject or "",
+        "date": rep.date,
+        "total_students": rep.total_students,
+        "present_count": rep.present_count,
+        "absent_count": rep.absent_count,
+        "ai_headcount": None,
         "attendance_percentage": rep.attendance_percentage,
         "filename": rep.filename,
         "rows": rows,
@@ -473,8 +499,10 @@ def submit_manual_section_attendance(
     db: Session = Depends(get_db)
 ):
     """
-    Saves section-wise manual attendance (date, section, and student statuses)
-    for sections A-L from the frontend roster. Upserts by (date, section, usn).
+    Completely decoupled Manual Attendance endpoint:
+    Saves section-wise manual attendance (date, section, optional subject, student statuses)
+    into ManualSectionAttendance and generates a ManualAttendanceReport without reading,
+    requiring, modifying, or completing any Sensor AttendanceSession or AttendanceRecord.
     """
     date_str = (payload.date or "").strip()
     if not date_str:
@@ -487,70 +515,21 @@ def submit_manual_section_attendance(
     if not payload.students:
         raise HTTPException(status_code=400, detail="Student attendance list cannot be empty.")
 
-    session_id = payload.session_id
-    session_obj = None
-    if session_id is not None:
-        session_obj = db.query(AttendanceSession).filter(AttendanceSession.id == session_id).first()
-        if not session_obj:
-            session_id = None
-
-    # Resolve Class ("CSE A" .. "CSE L") and optional Subject for session completion
     class_name = f"CSE {section_str}"
-    cls_obj = (
-        db.query(Class)
-        .filter((Class.name == class_name) | (Class.section == section_str))
-        .order_by(Class.id.asc())
-        .first()
-    )
-    if not cls_obj:
-        cls_obj = Class(name=class_name, department="CSE", semester=3, section=section_str, is_active=True)
-        db.add(cls_obj)
-        db.flush()
+    now = datetime.now(timezone.utc)
 
+    # Resolve optional Subject label cleanly (read-only)
     sub_obj = None
     if payload.subject_id:
         sub_obj = db.query(Subject).filter(Subject.id == payload.subject_id).first()
-    if not sub_obj and session_obj and session_obj.subject:
-        sub_obj = session_obj.subject
-    if not sub_obj:
-        sub_obj = db.query(Subject).filter(Subject.is_active == True).order_by(Subject.id.asc()).first()
-    if not sub_obj:
-        sub_obj = Subject(code="MANUAL", name="Manual Roll Call", department="CSE", semester=3, is_active=True)
-        db.add(sub_obj)
-        db.flush()
 
-    now = datetime.now(timezone.utc)
-
-    # Mark active session COMPLETED or create a new completed session record
-    if not session_obj:
-        session_obj = AttendanceSession(
-            class_id=cls_obj.id,
-            subject_id=sub_obj.id,
-            teacher_id=teacher.id,
-            start_time=now,
-            end_time=now,
-            status=SessionStatus.COMPLETED if payload.complete_session else SessionStatus.ACTIVE,
-            room_no="Classroom",
-            is_archived=False,
-        )
-        db.add(session_obj)
-        db.flush()
-        db.add(TeacherSessionRecord(
-            session_id=session_obj.id,
-            teacher_id=teacher.id,
-            check_in_time=now,
-            check_out_time=now if payload.complete_session else None,
-            is_archived=False,
-        ))
-    else:
-        if payload.complete_session:
-            session_obj.status = SessionStatus.COMPLETED
-            session_obj.end_time = now
-            t_rec = db.query(TeacherSessionRecord).filter(TeacherSessionRecord.session_id == session_obj.id).first()
-            if t_rec:
-                t_rec.check_out_time = now
-
-    session_id = session_obj.id
+    subject_label = (payload.subject_name or "").strip()
+    subject_code_for_file = "Manual"
+    if sub_obj:
+        subject_label = f"{sub_obj.code} - {sub_obj.name}" if sub_obj.code != sub_obj.name else sub_obj.name
+        subject_code_for_file = sub_obj.code or sub_obj.name
+    elif subject_label:
+        subject_code_for_file = subject_label.split(" - ")[0]
 
     existing_rows = (
         db.query(ManualSectionAttendance)
@@ -561,22 +540,6 @@ def submit_manual_section_attendance(
         .all()
     )
     existing_by_usn = {row.usn.strip().upper(): row for row in existing_rows}
-
-    # Build lookup for DB students in this class to keep AttendanceRecord synced
-    db_students = db.query(Student).filter(Student.class_id == cls_obj.id, Student.is_active == True).all()
-    db_by_key = {}
-    for db_stu in db_students:
-        if db_stu.usn:
-            db_by_key[db_stu.usn.strip().upper()] = db_stu
-        if db_stu.roll_no:
-            db_by_key[db_stu.roll_no.strip().upper()] = db_stu
-        if db_stu.name:
-            db_by_key[db_stu.name.strip().upper()] = db_stu
-
-    existing_att_recs = {
-        r.student_id: r
-        for r in db.query(AttendanceRecord).filter(AttendanceRecord.session_id == session_id).all()
-    }
 
     created_count = 0
     updated_count = 0
@@ -608,7 +571,7 @@ def submit_manual_section_attendance(
             existing.student_name = stu.name.strip()
             existing.status = att_status
             existing.teacher_id = teacher.id
-            existing.session_id = session_id
+            existing.session_id = None
             existing.submitted_at = now
             updated_count += 1
         else:
@@ -621,42 +584,12 @@ def submit_manual_section_attendance(
                 student_name=stu.name.strip(),
                 status=att_status,
                 teacher_id=teacher.id,
-                session_id=session_id,
+                session_id=None,
                 submitted_at=now,
             )
             db.add(rec)
             existing_by_usn[usn_key] = rec
             created_count += 1
-
-        # Sync into AttendanceRecord when student row exists in DB
-        matched_db_stu = (
-            db_by_key.get(usn_key)
-            or db_by_key.get(stu.rollNo.strip().upper())
-            or db_by_key.get(stu.name.strip().upper())
-        )
-        if matched_db_stu:
-            att_rec = existing_att_recs.get(matched_db_stu.id)
-            if att_rec:
-                att_rec.status = att_status
-                att_rec.scan_method = ScanMethod.MANUAL_OVERRIDE
-                att_rec.verification_status = (
-                    VerificationStatus.VERIFIED if att_status == AttendanceStatus.PRESENT else VerificationStatus.PENDING
-                )
-                att_rec.timestamp = now
-            else:
-                att_rec = AttendanceRecord(
-                    session_id=session_id,
-                    student_id=matched_db_stu.id,
-                    timestamp=now,
-                    status=att_status,
-                    verification_status=(
-                        VerificationStatus.VERIFIED if att_status == AttendanceStatus.PRESENT else VerificationStatus.PENDING
-                    ),
-                    scan_method=ScanMethod.MANUAL_OVERRIDE,
-                    is_archived=False,
-                )
-                db.add(att_rec)
-                existing_att_recs[matched_db_stu.id] = att_rec
 
         report_rows.append({
             "sl_no": stu.slNo,
@@ -668,15 +601,6 @@ def submit_manual_section_attendance(
             "method": "manual",
         })
 
-    # Determine subject display & filename for GeneratedReport
-    subject_label = (payload.subject_name or "").strip()
-    subject_code_for_file = "Manual"
-    if payload.subject_id and sub_obj:
-        subject_label = f"{sub_obj.code} - {sub_obj.name}" if sub_obj.code != sub_obj.name else sub_obj.name
-        subject_code_for_file = sub_obj.code or sub_obj.name
-    elif subject_label:
-        subject_code_for_file = subject_label.split(" - ")[0]
-
     total_count = len(payload.students)
     att_pct = f"{round((present_count / total_count) * 100, 1)}" if total_count > 0 else "0.0"
     section_part = _sanitize_filename_part(class_name, f"CSE_{section_str}")
@@ -684,36 +608,33 @@ def submit_manual_section_attendance(
     date_part = _sanitize_filename_part(date_str, now.strftime("%Y-%m-%d"))
     filename = f"manual_attendance_{section_part}_{subject_part}_{date_part}.csv"
 
-    generated_report = GeneratedReport(
-        session_id=session_id,
+    manual_report = ManualAttendanceReport(
         teacher_id=teacher.id,
-        report_type="manual",
         section=class_name,
         subject=subject_label,
         date=date_str,
         total_students=total_count,
         present_count=present_count,
         absent_count=absent_count,
-        ai_headcount=None,
         attendance_percentage=att_pct,
         filename=filename,
         rows_json=json.dumps(report_rows),
     )
-    db.add(generated_report)
+    db.add(manual_report)
     db.commit()
-    db.refresh(generated_report)
+    db.refresh(manual_report)
 
     return {
-        "message": f"Attendance completed for {class_name} ({date_str}): {present_count} Present, {absent_count} Absent.",
-        "session_id": session_id,
+        "message": f"Manual attendance completed for {class_name} ({date_str}): {present_count} Present, {absent_count} Absent.",
         "date": date_str,
         "section": section_str,
+        "subject": subject_label,
         "total_count": total_count,
         "present_count": present_count,
         "absent_count": absent_count,
         "created_count": created_count,
         "updated_count": updated_count,
-        "report": _serialize_generated_report(generated_report),
+        "report": _serialize_manual_report(manual_report),
     }
 
 
@@ -1540,33 +1461,73 @@ def list_generated_reports(
     teacher: Teacher = Depends(get_current_teacher),
     db: Session = Depends(get_db)
 ):
-    """Returns all auto-generated Sensor and Manual reports for this teacher, newest first."""
-    reports = (
+    """Returns decoupled Sensor reports (GeneratedReport) and Manual reports (ManualAttendanceReport), newest first."""
+    sensor_rows = (
         db.query(GeneratedReport)
-        .filter(GeneratedReport.teacher_id == teacher.id)
+        .filter(GeneratedReport.teacher_id == teacher.id, GeneratedReport.report_type == "sensor")
         .order_by(GeneratedReport.created_at.desc(), GeneratedReport.id.desc())
         .all()
     )
-    serialized = [_serialize_generated_report(r) for r in reports]
+    manual_rows = (
+        db.query(ManualAttendanceReport)
+        .filter(ManualAttendanceReport.teacher_id == teacher.id)
+        .order_by(ManualAttendanceReport.created_at.desc(), ManualAttendanceReport.id.desc())
+        .all()
+    )
+    sensor_reports = [_serialize_generated_report(r) for r in sensor_rows]
+    manual_reports = [_serialize_manual_report(r) for r in manual_rows]
+    combined = sorted(
+        sensor_reports + manual_reports,
+        key=lambda x: (x.get("created_at") or "", x.get("id") or 0),
+        reverse=True,
+    )
     return {
-        "reports": serialized,
-        "sensor_reports": [r for r in serialized if r["report_type"] == "sensor"],
-        "manual_reports": [r for r in serialized if r["report_type"] == "manual"],
+        "reports": combined,
+        "sensor_reports": sensor_reports,
+        "manual_reports": manual_reports,
     }
+
+
+def _resolve_report_by_id_and_type(db: Session, teacher_id: int, report_id: int, report_type: Optional[str]):
+    kind = (report_type or "").strip().lower()
+    if kind == "manual":
+        rep = db.query(ManualAttendanceReport).filter(ManualAttendanceReport.id == report_id).first()
+        if not rep:
+            raise HTTPException(status_code=404, detail="Manual report not found.")
+        if rep.teacher_id != teacher_id:
+            raise HTTPException(status_code=403, detail="You do not own this report.")
+        return "manual", rep
+    if kind == "sensor":
+        rep = db.query(GeneratedReport).filter(GeneratedReport.id == report_id).first()
+        if not rep:
+            raise HTTPException(status_code=404, detail="Sensor report not found.")
+        if rep.teacher_id != teacher_id:
+            raise HTTPException(status_code=403, detail="You do not own this report.")
+        return "sensor", rep
+
+    # Fallback when type is omitted: check GeneratedReport then ManualAttendanceReport
+    rep = db.query(GeneratedReport).filter(GeneratedReport.id == report_id).first()
+    if rep:
+        if rep.teacher_id != teacher_id:
+            raise HTTPException(status_code=403, detail="You do not own this report.")
+        return rep.report_type, rep
+    m_rep = db.query(ManualAttendanceReport).filter(ManualAttendanceReport.id == report_id).first()
+    if m_rep:
+        if m_rep.teacher_id != teacher_id:
+            raise HTTPException(status_code=403, detail="You do not own this report.")
+        return "manual", m_rep
+    raise HTTPException(status_code=404, detail="Generated report not found.")
 
 
 @router.get("/reports/generated/{report_id}/copy")
 def copy_generated_report(
     report_id: int,
+    type: Optional[str] = Query(default=None, description="'sensor' or 'manual'"),
     teacher: Teacher = Depends(get_current_teacher),
     db: Session = Depends(get_db)
 ):
-    """Formats a stored GeneratedReport for clipboard copy & preview."""
-    rep = db.query(GeneratedReport).filter(GeneratedReport.id == report_id).first()
-    if not rep:
-        raise HTTPException(status_code=404, detail="Generated report not found.")
-    if rep.teacher_id != teacher.id:
-        raise HTTPException(status_code=403, detail="You do not own this report.")
+    """Formats a stored Sensor or Manual report for clipboard copy & preview."""
+    kind, rep = _resolve_report_by_id_and_type(db, teacher.id, report_id, type)
 
     try:
         rows = json.loads(rep.rows_json) if rep.rows_json else []
@@ -1574,8 +1535,8 @@ def copy_generated_report(
         rows = []
 
     sub_str = f" | Subject: {rep.subject}" if rep.subject else ""
-    if rep.report_type == "sensor":
-        hc_str = f" | AI Headcount: {rep.ai_headcount}" if rep.ai_headcount is not None else ""
+    if kind == "sensor":
+        hc_str = f" | AI Headcount: {rep.ai_headcount}" if getattr(rep, "ai_headcount", None) is not None else ""
         lines = [
             f"Automatic / Sensor Attendance Report — Session #{rep.session_id}",
             f"Section: {rep.section}{sub_str} | Date: {rep.date}",
@@ -1588,7 +1549,7 @@ def copy_generated_report(
             )
     else:
         lines = [
-            f"Manual Attendance Report — Session #{rep.session_id}",
+            f"Manual Attendance Report — {rep.section} (#{rep.id})",
             f"Section: {rep.section}{sub_str} | Date: {rep.date}",
             f"Total: {rep.total_students} | Present: {rep.present_count} | Absent: {rep.absent_count} | Attendance: {rep.attendance_percentage}%",
             "Sl. No.\tTest Roll\tUSN\tStudent Name\tStatus\tTimestamp\tMethod",
@@ -1600,7 +1561,7 @@ def copy_generated_report(
 
     return {
         "report_text": "\n".join(lines),
-        "report_type": rep.report_type,
+        "report_type": kind,
         "filename": rep.filename,
     }
 
@@ -1608,15 +1569,12 @@ def copy_generated_report(
 @router.get("/reports/generated/{report_id}/csv", response_class=PlainTextResponse)
 def export_generated_report_csv(
     report_id: int,
+    type: Optional[str] = Query(default=None, description="'sensor' or 'manual'"),
     teacher: Teacher = Depends(get_current_teacher),
     db: Session = Depends(get_db)
 ):
-    """Exports a stored GeneratedReport as a downloadable CSV without mixing types."""
-    rep = db.query(GeneratedReport).filter(GeneratedReport.id == report_id).first()
-    if not rep:
-        raise HTTPException(status_code=404, detail="Generated report not found.")
-    if rep.teacher_id != teacher.id:
-        raise HTTPException(status_code=403, detail="You do not own this report.")
+    """Exports a stored Sensor or Manual report as a downloadable CSV without mixing types."""
+    kind, rep = _resolve_report_by_id_and_type(db, teacher.id, report_id, type)
 
     try:
         rows = json.loads(rep.rows_json) if rep.rows_json else []
@@ -1626,7 +1584,7 @@ def export_generated_report_csv(
     buf = io.StringIO()
     writer = csv.writer(buf, lineterminator="\n")
 
-    if rep.report_type == "sensor":
+    if kind == "sensor":
         writer.writerow(["Sl. No.", "USN/Tag ID", "Student Name", "Status", "Scan Timestamp", "Method"])
         for row in rows:
             writer.writerow([

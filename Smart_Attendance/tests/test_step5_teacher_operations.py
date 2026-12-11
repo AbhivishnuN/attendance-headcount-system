@@ -449,14 +449,19 @@ def test_complete_attendance_auto_report_generation():
     assert r_s_copy.status_code == 200
     assert "Automatic / Sensor Attendance Report" in r_s_copy.json()["report_text"]
 
-    # 2. Complete Manual Attendance (standalone without active session) -> creates COMPLETED session & manual report
+    # 2. Start a NEW active sensor session & scan Alice, then run Manual Attendance concurrently
+    #    Verify Manual Attendance is completely decoupled and leaves the active sensor session & scans intact!
+    r_active_sensor = client.post("/sessions/start", json={"class_id": 1, "subject_id": 1, "room_no": "Lab-2"}, headers=headers)
+    assert r_active_sensor.status_code == 200
+    active_sid = r_active_sensor.json()["session_id"]
+    client.post("/scan", json={"student_id": "STU-RFID-1001", "session_id": active_sid}, headers=headers)
+
     r_comp_manual = client.post(
         "/attendance/manual-section",
         json={
             "date": "2026-12-10",
             "section": "C",
             "subject_id": 1,
-            "complete_session": True,
             "students": [
                 {"slNo": 1, "rollNo": "CS-2C-01", "usn": "4EV25CS101", "name": "C ONE", "status": "PRESENT"},
                 {"slNo": 2, "rollNo": "CS-2C-02", "usn": "4EV25CS102", "name": "C TWO", "status": "ABSENT"},
@@ -467,12 +472,23 @@ def test_complete_attendance_auto_report_generation():
     assert r_comp_manual.status_code == 200
     m_rep = r_comp_manual.json()["report"]
     assert m_rep["report_type"] == "manual"
+    assert m_rep["session_id"] is None
     assert m_rep["section"] == "CSE C"
     assert m_rep["present_count"] == 1
     assert m_rep["absent_count"] == 1
     assert m_rep["filename"].startswith("manual_attendance_CSE_C_")
 
-    r_m_csv = client.get(f"/reports/generated/{m_rep['id']}/csv", headers=headers)
+    # Active sensor session must STILL be active with only Alice's sensor record intact
+    r_still_active = client.get("/sessions/active", headers=headers)
+    assert r_still_active.status_code == 200
+    assert r_still_active.json()["active"] is True
+    assert r_still_active.json()["session"]["id"] == active_sid
+    r_att_check = client.get(f"/sessions/{active_sid}/attendance", headers=headers)
+    assert r_att_check.status_code == 200
+    assert r_att_check.json()["total_marked"] == 1
+    assert r_att_check.json()["records"][0]["scan_method"] == "RFID_CARD"
+
+    r_m_csv = client.get(f"/reports/generated/{m_rep['id']}/csv?type=manual", headers=headers)
     assert r_m_csv.status_code == 200
     assert "Sl. No.,Test Roll,USN,Student Name,Status,Timestamp,Method" in r_m_csv.text
     assert "C ONE,PRESENT" in r_m_csv.text

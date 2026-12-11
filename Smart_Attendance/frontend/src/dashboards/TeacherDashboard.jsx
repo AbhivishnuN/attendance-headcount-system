@@ -407,11 +407,12 @@ export default function TeacherDashboard() {
       setAttendanceRecords([])
 
       if (res?.report) {
+        const repKey = res.report.report_key || `${res.report.report_type}-${res.report.id}`
         setGeneratedReports((prev) => [
           res.report,
-          ...prev.filter((r) => r.id !== res.report.id),
+          ...prev.filter((r) => (r.report_key || `${r.report_type}-${r.id}`) !== repKey),
         ])
-        setSelectedGeneratedId(res.report.id)
+        setSelectedGeneratedId(repKey)
       }
 
       setActiveReportSubTab('all')
@@ -521,11 +522,12 @@ export default function TeacherDashboard() {
 
   useEffect(() => {
     if (activeTab !== 'manual_attendance') return
-    if (subjects.length === 0) return
-    if (activeSession?.subject_id && !manualSubjectId) {
-      setManualSubjectId(String(activeSession.subject_id))
-    }
-  }, [activeTab, activeSession, subjects])
+    teacherApi.getSubjects()
+      .then((subs) => {
+        if (subs && subs.length > 0) setSubjects(subs)
+      })
+      .catch(() => {})
+  }, [activeTab])
 
   const handleSectionChange = (nextSection) => {
     setManualSection(nextSection)
@@ -584,10 +586,8 @@ export default function TeacherDashboard() {
       const res = await teacherApi.submitManualSectionAttendance({
         date: manualDate,
         section: manualSection,
-        session_id: activeSession?.id || null,
         subject_id: manualSubjectId ? parseInt(manualSubjectId, 10) : null,
         subject_name: subjectLabel,
-        complete_session: true,
         students: manualRoster.map((item) => ({
           slNo: item.slNo,
           rollNo: item.rollNo,
@@ -598,23 +598,19 @@ export default function TeacherDashboard() {
       })
 
       setManualDirty(false)
-      if (activeSession) {
-        setActiveSession(null)
-        localStorage.removeItem('smart_attendance_active_session')
-      }
 
       if (res?.report) {
+        const repKey = res.report.report_key || `${res.report.report_type}-${res.report.id}`
         setGeneratedReports((prev) => [
           res.report,
-          ...prev.filter((r) => r.id !== res.report.id),
+          ...prev.filter((r) => (r.report_key || `${r.report_type}-${r.id}`) !== repKey),
         ])
-        setSelectedGeneratedId(res.report.id)
+        setSelectedGeneratedId(repKey)
       }
 
       setActiveReportSubTab('all')
       setActiveTab('reports')
-      showToast('Attendance completed! Report generated and ready to download.', 'success')
-      fetchActiveSession()
+      showToast('Attendance completed! Manual report generated and ready to download.', 'success')
       fetchGeneratedReports()
     } catch (err) {
       showToast(err.message || 'Failed to complete manual attendance.', 'error')
@@ -958,17 +954,20 @@ export default function TeacherDashboard() {
   }, [activeTab, fetchGeneratedReports])
 
   const handleCopyGeneratedReport = async (report) => {
-    setLoadingReportId(report.id)
+    const repKey = report.report_key || `${report.report_type}-${report.id}`
+    setLoadingReportId(repKey)
     try {
-      const res = await teacherApi.copyGeneratedReport(report.id)
+      const res = await teacherApi.copyGeneratedReport(report.id, report.report_type)
       const text = res?.report_text || ''
       setReportText(text)
       setReportPreviewTitle(
-        `${report.report_type === 'sensor' ? 'Automatic / Sensor Attendance' : 'Manual Attendance'} — ${report.section} (Session #${report.session_id})`
+        report.report_type === 'sensor'
+          ? `Automatic / Sensor Attendance — ${report.section} (Session #${report.session_id})`
+          : `Manual Attendance — ${report.section} (#${report.id})`
       )
       try {
         await navigator.clipboard.writeText(text)
-        setCopiedReportId(report.id)
+        setCopiedReportId(repKey)
         showToast(`${report.report_type === 'sensor' ? 'Sensor' : 'Manual'} report copied to clipboard!`, 'success')
         setTimeout(() => setCopiedReportId(null), 2500)
       } catch {
@@ -982,10 +981,11 @@ export default function TeacherDashboard() {
   }
 
   const handleExportGeneratedCSV = async (report) => {
-    setExportingReportId(report.id)
+    const repKey = report.report_key || `${report.report_type}-${report.id}`
+    setExportingReportId(repKey)
     try {
-      const csvText = await teacherApi.exportGeneratedReportCsv(report.id)
-      const filename = report.filename || `${report.report_type}_attendance_${report.session_id}.csv`
+      const csvText = await teacherApi.exportGeneratedReportCsv(report.id, report.report_type)
+      const filename = report.filename || `${report.report_type}_attendance_${report.id}.csv`
       const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' })
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
@@ -1678,26 +1678,6 @@ export default function TeacherDashboard() {
                       </select>
                     </div>
                   </div>
-
-                  {activeSession && (
-                    <div
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '0.5rem',
-                        padding: '0.45rem 0.8rem',
-                        borderRadius: '0.5rem',
-                        border: '1px solid var(--status-present-border)',
-                        background: 'var(--status-present-bg)',
-                        fontSize: '0.8rem',
-                        fontWeight: 600,
-                        color: 'var(--text-primary)',
-                      }}
-                    >
-                      <Wifi size={14} style={{ color: 'var(--status-present)' }} />
-                      Active Session: {activeSession.class_name} (#{activeSession.id})
-                    </div>
-                  )}
                 </div>
 
                 {totalStudents === 0 ? (
@@ -2432,7 +2412,8 @@ export default function TeacherDashboard() {
 
             const renderReportCard = (rep) => {
               const isSensor = rep.report_type === 'sensor'
-              const isLatestHighlighted = selectedGeneratedId === rep.id
+              const repKey = rep.report_key || `${rep.report_type}-${rep.id}`
+              const isLatestHighlighted = selectedGeneratedId === repKey
               const accent = isSensor ? '#0891b2' : 'var(--primary-600)'
               const accentBg = isSensor ? 'rgba(6, 182, 212, 0.12)' : 'var(--primary-50)'
               const copyLabel = isSensor ? 'Copy Sensor Attendance' : 'Copy Manual Attendance'
@@ -2440,7 +2421,7 @@ export default function TeacherDashboard() {
 
               return (
                 <div
-                  key={rep.id}
+                  key={repKey}
                   className="card"
                   style={{
                     padding: '1.125rem 1.25rem',
@@ -2457,7 +2438,7 @@ export default function TeacherDashboard() {
                     <div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                         <span style={{ fontWeight: 800, fontSize: '0.95rem', color: 'var(--text-primary)' }}>
-                          Session #{rep.session_id} · {rep.section}
+                          {isSensor ? `Session #${rep.session_id}` : `Manual Report #${rep.id}`} · {rep.section}
                         </span>
                         <span style={{ fontSize: '0.72rem', fontWeight: 700, padding: '0.15rem 0.5rem', borderRadius: '9999px', background: accentBg, color: accent }}>
                           {isSensor ? 'Sensor' : 'Manual'}
@@ -2496,18 +2477,18 @@ export default function TeacherDashboard() {
                     <button
                       className="btn btn-primary"
                       style={{ flex: '1 1 160px', fontSize: '0.825rem' }}
-                      disabled={exportingReportId === rep.id}
+                      disabled={exportingReportId === repKey}
                       onClick={() => handleExportGeneratedCSV(rep)}
                     >
-                      <Download size={14} /> {exportingReportId === rep.id ? 'Exporting...' : exportLabel}
+                      <Download size={14} /> {exportingReportId === repKey ? 'Exporting...' : exportLabel}
                     </button>
                     <button
                       className="btn btn-secondary"
                       style={{ flex: '1 1 160px', fontSize: '0.825rem' }}
-                      disabled={loadingReportId === rep.id}
+                      disabled={loadingReportId === repKey}
                       onClick={() => handleCopyGeneratedReport(rep)}
                     >
-                      <Copy size={14} /> {copiedReportId === rep.id ? '✓ Copied!' : loadingReportId === rep.id ? 'Loading...' : copyLabel}
+                      <Copy size={14} /> {copiedReportId === repKey ? '✓ Copied!' : loadingReportId === repKey ? 'Loading...' : copyLabel}
                     </button>
                   </div>
                 </div>

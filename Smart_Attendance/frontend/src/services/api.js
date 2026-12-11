@@ -1,14 +1,32 @@
-// Centralized API client - uses VITE_API_URL in production (Vercel) or Vite proxy locally
+// Centralized API client - uses VITE_API_URL (with Render fallback in prod) or Vite proxy locally
 // Token from localStorage is attached to every request automatically
 
-const BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '')
+const PROD_FALLBACK_API_URL = 'https://attendance-headcount-system.onrender.com'
+const BASE_URL = (
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.PROD ? PROD_FALLBACK_API_URL : '')
+).replace(/\/+$/, '')
+
+async function fetchWithRetry(url, fetchOptions, retries = 1) {
+  try {
+    return await fetch(url, fetchOptions)
+  } catch (err) {
+    if (retries > 0) {
+      await new Promise((resolve) => setTimeout(resolve, 1500))
+      return fetchWithRetry(url, fetchOptions, retries - 1)
+    }
+    throw new Error(
+      `Unable to reach backend server (${BASE_URL || 'local proxy'}). Please wait a few seconds if the server is waking up and try again.`
+    )
+  }
+}
 
 export async function apiRequest(endpoint, options = {}) {
   const token = localStorage.getItem('smart_attendance_token')
   const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) }
   if (token) headers['Authorization'] = `Bearer ${token}`
 
-  const response = await fetch(`${BASE_URL}${endpoint}`, { ...options, headers })
+  const response = await fetchWithRetry(`${BASE_URL}${endpoint}`, { ...options, headers })
 
   if (response.status === 401) {
     localStorage.removeItem('smart_attendance_token')
@@ -87,8 +105,8 @@ export const teacherApi = {
   getReportCopy:           (sessionId, type) => apiRequest(`/reports/copy?session_id=${sessionId}${type ? `&type=${type}` : ''}`),
   exportCsv:               (sessionId, type) => apiRequest(`/reports/csv?session_id=${sessionId}${type ? `&type=${type}` : ''}`),
   getGeneratedReports:     () => apiRequest('/reports/generated'),
-  copyGeneratedReport:     (reportId) => apiRequest(`/reports/generated/${reportId}/copy`),
-  exportGeneratedReportCsv:(reportId) => apiRequest(`/reports/generated/${reportId}/csv`),
+  copyGeneratedReport:     (reportId, type) => apiRequest(`/reports/generated/${reportId}/copy${type ? `?type=${encodeURIComponent(type)}` : ''}`),
+  exportGeneratedReportCsv:(reportId, type) => apiRequest(`/reports/generated/${reportId}/csv${type ? `?type=${encodeURIComponent(type)}` : ''}`),
 
   // Teacher profile
   getProfile: () => apiRequest('/teacher/profile'),
