@@ -2,8 +2,10 @@
 // Token from localStorage is attached to every request automatically
 
 const PROD_FALLBACK_API_URL = 'https://attendance-headcount-system.onrender.com'
+const rawApiUrl = (import.meta.env.VITE_API_URL || '').trim()
+const isPlaceholderUrl = /your[-_]render|your[-_]backend|example\.com/i.test(rawApiUrl)
 const BASE_URL = (
-  import.meta.env.VITE_API_URL ||
+  (!isPlaceholderUrl && rawApiUrl) ||
   (import.meta.env.PROD ? PROD_FALLBACK_API_URL : '')
 ).replace(/\/+$/, '')
 
