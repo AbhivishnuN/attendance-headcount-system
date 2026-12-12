@@ -153,8 +153,20 @@ export default function TeacherDashboard() {
   // ─── DASHBOARD & VERIFICATION ────────────────────────────
   const [dashStats, setDashStats] = useState(null)
   const [dashLoading, setDashLoading] = useState(false)
-  const [verifData, setVerifData] = useState({ scanned: 0, headcount: 0, sessionInfo: null, hasData: false })
+  const [verifData, setVerifData] = useState({
+    scanned: 0,
+    headcount: 0,
+    sessionInfo: null,
+    hasData: false,
+    status: 'AWAITING_DATA',
+    verdictTitle: 'Awaiting Data',
+    verdictMessage: 'Start a session, scan student IDs, and capture a camera headcount to see live verification results.',
+    reportReady: false,
+    lastVerifiedAt: null,
+    source: null,
+  })
   const [verifLoading, setVerifLoading] = useState(false)
+  const [downloadingVerifiedCsv, setDownloadingVerifiedCsv] = useState(false)
 
   const fetchDashboardStats = useCallback(async () => {
     setDashLoading(true)
@@ -207,68 +219,70 @@ export default function TeacherDashboard() {
         }
       }
 
-      if (!targetSession?.id) {
-        setVerifData({ scanned: 0, headcount: 0, sessionInfo: null, hasData: false })
+      // Primary source: FastAPI Dashboard Summary synced with YOLO26 analysis
+      const summary = await teacherApi.getDashboardSummary(targetSession?.id).catch(() => null)
+      if (summary) {
+        const scanned = summary.scanned_id_count ?? 0
+        const headcount = summary.latest_headcount ?? 0
+        const sessionObj = targetSession || (summary.session_id
+          ? { id: summary.session_id, subject_name: summary.subject_name, class_name: summary.class_name }
+          : null)
+        setVerifData({
+          scanned,
+          headcount,
+          sessionInfo: sessionObj,
+          hasData: Boolean(summary.has_verification || scanned > 0 || headcount > 0),
+          status: summary.verification_status || 'AWAITING_DATA',
+          verdictTitle: summary.verdict_title || 'Awaiting Data',
+          verdictMessage: summary.verdict_message || 'Start a session, scan student IDs, and capture a camera headcount to see live verification results.',
+          reportReady: Boolean(summary.report_ready),
+          lastVerifiedAt: summary.last_verified_at || null,
+          source: summary.source || null,
+        })
         return
       }
 
-      let scanned = 0
+      if (!targetSession?.id) {
+        setVerifData({
+          scanned: 0,
+          headcount: 0,
+          sessionInfo: null,
+          hasData: false,
+          status: 'AWAITING_DATA',
+          verdictTitle: 'Awaiting Data',
+          verdictMessage: 'Start a session, scan student IDs, and capture a camera headcount to see live verification results.',
+          reportReady: false,
+          lastVerifiedAt: null,
+          source: null,
+        })
+        return
+      }
+
+      const [attData, hcList] = await Promise.all([
+        teacherApi.getSessionAttendance(targetSession.id).catch(() => null),
+        teacherApi.getHeadcountHistory().catch(() => []),
+      ])
+      const scanned = attData ? (attData.present_count ?? attData.total_marked ?? 0) : 0
       let headcount = 0
-      let foundRecord = false
-
-      // Check Supabase first if available
-      try {
-        const { data: supaAttendance } = await supabase
-          .from('attendance_records')
-          .select('id, status')
-          .eq('session_id', targetSession.id)
-        if (supaAttendance && supaAttendance.length > 0) {
-          scanned = supaAttendance.length
-          foundRecord = true
-        }
-
-        const { data: supaHc } = await supabase
-          .from('headcount_history')
-          .select('detected_count, timestamp')
-          .eq('session_id', targetSession.id)
-          .order('timestamp', { ascending: false })
-          .limit(1)
-        if (supaHc && supaHc.length > 0) {
-          headcount = supaHc[0].detected_count
-          foundRecord = true
-        }
-      } catch (err) {
-        // Fall through to FastAPI backend
+      if (hcList && hcList.length > 0) {
+        const sessionHcs = hcList.filter((h) => h.session_id === targetSession.id)
+        const latestHc = sessionHcs.length > 0
+          ? sessionHcs.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))[0]
+          : hcList[0]
+        if (latestHc) headcount = latestHc.detected_count ?? 0
       }
 
-      if (!foundRecord) {
-        const [attData, hcList] = await Promise.all([
-          teacherApi.getSessionAttendance(targetSession.id).catch(() => null),
-          teacherApi.getHeadcountHistory().catch(() => []),
-        ])
-
-        if (attData) {
-          scanned = attData.present_count ?? attData.total_marked ?? 0
-        }
-
-        if (hcList && hcList.length > 0) {
-          const sessionHcs = hcList.filter((h) => h.session_id === targetSession.id)
-          const latestHc = sessionHcs.length > 0
-            ? sessionHcs.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))[0]
-            : hcList[0]
-
-          if (latestHc) {
-            headcount = latestHc.detected_count ?? 0
-          }
-        }
-      }
-
-      const hasData = (scanned > 0 || headcount > 0)
       setVerifData({
         scanned,
         headcount,
         sessionInfo: targetSession,
-        hasData,
+        hasData: (scanned > 0 || headcount > 0),
+        status: null,
+        verdictTitle: null,
+        verdictMessage: null,
+        reportReady: (scanned > 0 || headcount > 0) && headcount === scanned,
+        lastVerifiedAt: null,
+        source: null,
       })
     } catch (err) {
       console.warn('Verification data fetch warning:', err)
@@ -276,6 +290,31 @@ export default function TeacherDashboard() {
       setVerifLoading(false)
     }
   }, [activeSession])
+
+  const handleDownloadVerifiedReport = async (sessionId) => {
+    const targetId = sessionId || verifData.sessionInfo?.id || activeSession?.id
+    if (!targetId) {
+      showToast('No attendance session available to download.', 'warning')
+      return
+    }
+    setDownloadingVerifiedCsv(true)
+    try {
+      const csvText = await teacherApi.downloadSessionReportCsv(targetId)
+      const filename = `verified_attendance_session_${targetId}.csv`
+      const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = filename
+      a.click()
+      URL.revokeObjectURL(url)
+      showToast(`Downloaded ${filename}`, 'success')
+    } catch (err) {
+      showToast(err.message || 'Failed to download attendance report.', 'error')
+    } finally {
+      setDownloadingVerifiedCsv(false)
+    }
+  }
 
   useEffect(() => {
     if (activeTab !== 'dashboard') return
@@ -716,7 +755,7 @@ export default function TeacherDashboard() {
         throw new Error('Your browser does not support webcam access. Use Chrome, Edge, or Firefox.')
       }
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
+        video: true,
         audio: false,
       })
       if (videoRef.current) {
@@ -754,7 +793,7 @@ export default function TeacherDashboard() {
     showToast('Laptop camera turned off.', 'info')
   }
 
-  // Turn off camera cleanly when leaving headcount tab
+  // Turn off camera cleanly when leaving headcount tab or unmounting
   useEffect(() => {
     if (activeTab !== 'headcount' && cameraStream) {
       cameraStream.getTracks().forEach((track) => track.stop())
@@ -763,12 +802,16 @@ export default function TeacherDashboard() {
     }
   }, [activeTab, cameraStream])
 
-  // Capture Snapshot from Laptop Camera and verify headcount
-  const handleCaptureAndHeadcount = async () => {
-    if (!activeSession) {
-      showToast('Please start an attendance session first.', 'error')
-      return
+  useEffect(() => {
+    return () => {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach((track) => track.stop())
+      }
     }
+  }, [cameraStream])
+
+  // Capture Snapshot from Laptop Camera and run local YOLO26 AI Headcount
+  const handleCaptureAndHeadcount = async () => {
     if (!videoRef.current || !isCameraActive) {
       showToast('Please open the laptop camera before taking a snapshot.', 'warning')
       return
@@ -777,7 +820,7 @@ export default function TeacherDashboard() {
     setRunningHc(true)
     setHcResult(null)
     try {
-      // Capture frame to canvas
+      // Capture current video frame onto an offscreen canvas as JPEG
       const canvas = document.createElement('canvas')
       canvas.width = videoRef.current.videoWidth || 640
       canvas.height = videoRef.current.videoHeight || 480
@@ -786,18 +829,36 @@ export default function TeacherDashboard() {
       const dataUrl = canvas.toDataURL('image/jpeg', 0.85)
       setSnapshotPreview(dataUrl)
 
-      // Send to backend capture endpoint
-      const res = await teacherApi.captureCamera({
-        session_id: activeSession.id,
+      // Post to reusable YOLO26 headcount endpoint (works with or without an active session)
+      const res = await teacherApi.analyzeHeadcount({
         image_base64: dataUrl,
+        session_id: activeSession?.id || null,
+        source: 'laptop_camera',
       })
       setHcResult(res)
-      showToast(`✓ Headcount verified: ${res.detected_count} student(s) detected`, 'success')
-      const history = await teacherApi.getHeadcountHistory()
-      setHcHistory(history)
-      fetchVerificationData()
+      if (res.annotated_image_base64) {
+        setSnapshotPreview(res.annotated_image_base64)
+      }
+
+      if (res.status === 'MATCH') {
+        showToast(`✓ ${res.verdict_title}: ${res.headcount} student(s) verified & report ready.`, 'success')
+      } else if (res.status === 'PROXY_ALERT') {
+        showToast(`⚠ ${res.verdict_title}: ${res.verdict_message}`, 'error')
+      } else if (res.status === 'UNSCANNED_STUDENTS') {
+        showToast(`Notice: ${res.verdict_message}`, 'warning')
+      } else {
+        showToast(`✓ Camera Test Complete: ${res.headcount} person(s) detected.`, 'success')
+      }
+
+      const [history, logs] = await Promise.all([
+        teacherApi.getHeadcountHistory().catch(() => null),
+        res.session_id ? teacherApi.getVerificationLogs().catch(() => null) : Promise.resolve(null),
+      ])
+      if (history) setHcHistory(history)
+      if (logs) setVerificationLogs(logs)
+      fetchVerificationData(activeSession)
     } catch (err) {
-      showToast(err.message || 'Headcount capture failed.', 'error')
+      showToast(err.message || 'Headcount analysis failed.', 'error')
     } finally {
       setRunningHc(false)
     }
@@ -916,7 +977,7 @@ export default function TeacherDashboard() {
     { header: 'Status', key: 'review_status', render: (r) => <StatusBadge status={r.review_status} /> },
     {
       header: 'Review', key: 'actions',
-      render: (r) => r.review_status === 'PENDING' ? (
+      render: (r) => (r.review_status === 'PENDING' || r.review_status === 'PENDING_REVIEW') ? (
         <button className="btn btn-secondary" style={{ fontSize: '0.775rem', padding: '0.3rem 0.75rem' }}
           onClick={() => { setReviewDialog(r); setReviewStatus('RESOLVED_VALID'); setReviewNotes('') }}>
           Review
@@ -1141,58 +1202,75 @@ export default function TeacherDashboard() {
                     const scanned = verifData.scanned
                     const headcount = verifData.headcount
                     const diff = headcount - scanned
-                    const hasActiveData = verifData.hasData && (scanned > 0 || headcount > 0)
+                    const hasSession = Boolean(verifData.sessionInfo?.id || activeSession?.id)
+                    const hasActiveData = verifData.hasData && (scanned > 0 || headcount > 0 || verifData.status === 'STANDALONE_TEST')
 
-                    let statusCase = 'case4'
                     let borderColor = 'var(--border-default)'
                     let bgColor = 'var(--bg-card)'
                     let accentColor = 'var(--text-secondary)'
                     let badgeBg = 'var(--bg-hover)'
                     let badgeColor = 'var(--text-secondary)'
                     let badgeLabel = 'Awaiting Data'
+                    let statusTitle = 'Awaiting Data'
                     let alertIcon = Info
                     let alertMessage = 'Start a session, scan student IDs, and capture a camera headcount to see live verification results.'
+                    let showDownloadBtn = false
 
-                    if (!hasActiveData) {
-                      statusCase = 'case4'
+                    const effectiveStatus = verifData.status && verifData.status !== 'AWAITING_DATA'
+                      ? verifData.status
+                      : (!hasActiveData ? 'AWAITING_DATA' : (headcount < scanned ? 'PROXY_ALERT' : headcount > scanned ? 'UNSCANNED_STUDENTS' : 'MATCH'))
+
+                    if (!hasActiveData || effectiveStatus === 'AWAITING_DATA') {
                       borderColor = 'var(--border-default)'
                       bgColor = 'var(--bg-card)'
                       accentColor = 'var(--text-secondary)'
                       badgeBg = 'var(--bg-hover)'
                       badgeColor = 'var(--text-secondary)'
                       badgeLabel = 'Awaiting Data'
+                      statusTitle = 'Awaiting Data'
                       alertIcon = Info
-                      alertMessage = 'Start a session, scan student IDs, and capture a camera headcount to see live verification results.'
-                    } else if (headcount < scanned) {
-                      statusCase = 'case1'
+                      alertMessage = verifData.verdictMessage || 'Start a session, scan student IDs, and capture a camera headcount to see live verification results.'
+                    } else if (effectiveStatus === 'STANDALONE_TEST' && !hasSession) {
+                      borderColor = 'var(--primary-600)'
+                      bgColor = 'var(--primary-50)'
+                      accentColor = 'var(--primary-600)'
+                      badgeBg = 'var(--primary-600)'
+                      badgeColor = '#ffffff'
+                      badgeLabel = 'Camera Test Complete'
+                      statusTitle = verifData.verdictTitle || 'Camera Test Complete'
+                      alertIcon = Camera
+                      alertMessage = verifData.verdictMessage || `Detected ${headcount} person(s). Start an attendance session to compare with scanned ID cards.`
+                    } else if (effectiveStatus === 'PROXY_ALERT' || headcount < scanned) {
                       borderColor = 'var(--status-absent)'
                       bgColor = 'var(--status-absent-bg)'
                       accentColor = 'var(--status-absent)'
                       badgeBg = 'var(--status-absent)'
                       badgeColor = '#ffffff'
-                      badgeLabel = 'Possible Proxy Detected'
+                      badgeLabel = 'Proxy Alert Detected'
+                      statusTitle = verifData.verdictTitle || 'Proxy Alert Detected'
                       alertIcon = AlertCircle
-                      alertMessage = `Warning: AI headcount (${headcount}) is less than scanned ID cards (${scanned}). ${Math.abs(diff)} fewer people detected in the classroom — possible proxy attendance or students left early.`
-                    } else if (headcount > scanned) {
-                      statusCase = 'case2'
+                      alertMessage = verifData.verdictMessage || `Warning: Scanned ID cards (${scanned}) exceed the AI headcount (${headcount}) by ${Math.abs(diff)}. Please check for proxy attendance before downloading.`
+                    } else if (effectiveStatus === 'UNSCANNED_STUDENTS' || headcount > scanned) {
                       borderColor = '#d97706'
                       bgColor = 'rgba(245, 158, 11, 0.08)'
                       accentColor = '#d97706'
                       badgeBg = '#d97706'
                       badgeColor = '#ffffff'
                       badgeLabel = 'Unscanned Students Detected'
+                      statusTitle = verifData.verdictTitle || 'Unscanned Students Detected'
                       alertIcon = AlertCircle
-                      alertMessage = `Notice: AI headcount (${headcount}) is higher than scanned ID cards (${scanned}). ${diff} extra people detected — some students may have forgotten to scan their ID cards.`
+                      alertMessage = verifData.verdictMessage || `Notice: AI headcount (${headcount}) is higher than scanned ID cards (${scanned}) by ${diff}. Some students have not scanned their ID cards yet.`
                     } else {
-                      statusCase = 'case3'
                       borderColor = 'var(--status-present)'
                       bgColor = 'var(--status-present-bg)'
                       accentColor = 'var(--status-present)'
                       badgeBg = 'var(--status-present)'
                       badgeColor = '#ffffff'
-                      badgeLabel = 'Attendance Verified'
+                      badgeLabel = 'No Proxy Detected'
+                      statusTitle = 'No Proxy Detected — Attendance is verified and ready to download'
                       alertIcon = CheckCircle2
-                      alertMessage = `All clear: AI headcount (${headcount}) matches the scanned ID cards (${scanned}) exactly.`
+                      alertMessage = verifData.verdictMessage || `All clear: AI headcount (${headcount}) matches the scanned ID cards (${scanned}) exactly.`
+                      showDownloadBtn = Boolean(verifData.sessionInfo?.id || activeSession?.id)
                     }
 
                     const diffFormatted = diff > 0 ? `+${diff}` : `${diff}`
@@ -1249,7 +1327,7 @@ export default function TeacherDashboard() {
                               <ShieldAlert size={20} />
                             </div>
                             <div>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                                 <h3 style={{ fontSize: '1.1rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
                                   Attendance vs. Headcount Verification
                                 </h3>
@@ -1269,6 +1347,7 @@ export default function TeacherDashboard() {
                               </div>
                               <p style={{ margin: '0.2rem 0 0', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
                                 Session: <strong>{sessionName}</strong> · Real-Time Anti-Proxy AI Verification
+                                {verifData.lastVerifiedAt ? ` · Last verified ${fmtDateTime(verifData.lastVerifiedAt)}` : ''}
                               </p>
                             </div>
                           </div>
@@ -1300,7 +1379,7 @@ export default function TeacherDashboard() {
                             marginBottom: '1.25rem',
                           }}
                         >
-                          {/* 1. Barcode Scanned Count */}
+                          {/* 1. Scanned ID Cards */}
                           <div
                             style={{
                               background: 'var(--bg-card)',
@@ -1314,7 +1393,7 @@ export default function TeacherDashboard() {
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', color: 'var(--primary-600)', marginBottom: '0.35rem' }}>
                               <Scan size={15} />
                               <span style={{ fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                                Barcode Scanned Count
+                                Scanned ID Cards
                               </span>
                             </div>
                             <div style={{ fontSize: '2.4rem', fontWeight: 900, lineHeight: 1.1, color: 'var(--primary-600)' }}>
@@ -1325,7 +1404,7 @@ export default function TeacherDashboard() {
                             </div>
                           </div>
 
-                          {/* 2. AI Camera Headcount */}
+                          {/* 2. AI Headcount */}
                           <div
                             style={{
                               background: 'var(--bg-card)',
@@ -1339,18 +1418,18 @@ export default function TeacherDashboard() {
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', color: accentColor, marginBottom: '0.35rem' }}>
                               <Camera size={15} />
                               <span style={{ fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                                AI Camera Headcount
+                                AI Headcount
                               </span>
                             </div>
                             <div style={{ fontSize: '2.4rem', fontWeight: 900, lineHeight: 1.1, color: accentColor }}>
                               {headcount}
                             </div>
                             <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.35rem' }}>
-                              Detected via Laptop Camera / CCTV
+                              Detected via YOLO26 Vision
                             </div>
                           </div>
 
-                          {/* 3. Difference */}
+                          {/* 3. Proxy Verification Status / Difference */}
                           <div
                             style={{
                               background: 'var(--bg-card)',
@@ -1364,14 +1443,14 @@ export default function TeacherDashboard() {
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>
                               <Activity size={15} />
                               <span style={{ fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                                Difference
+                                Proxy Verification Status
                               </span>
                             </div>
-                            <div style={{ fontSize: '2.4rem', fontWeight: 900, lineHeight: 1.1, color: accentColor }}>
-                              {diffFormatted}
+                            <div style={{ fontSize: '1.5rem', fontWeight: 900, lineHeight: 1.3, color: accentColor }}>
+                              {badgeLabel}
                             </div>
                             <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.35rem' }}>
-                              Headcount − Scanned Count
+                              Difference: {hasSession ? diffFormatted : '—'} (Headcount − Scanned)
                             </div>
                           </div>
                         </div>
@@ -1380,7 +1459,9 @@ export default function TeacherDashboard() {
                         <div
                           style={{
                             display: 'flex',
-                            alignItems: 'flex-start',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            flexWrap: 'wrap',
                             gap: '0.75rem',
                             padding: '1rem 1.25rem',
                             borderRadius: '0.5rem',
@@ -1388,17 +1469,31 @@ export default function TeacherDashboard() {
                             border: `1.5px solid ${borderColor}`,
                           }}
                         >
-                          <div style={{ marginTop: '0.1rem', color: accentColor, flexShrink: 0 }}>
-                            {React.createElement(alertIcon, { size: 20 })}
-                          </div>
-                          <div style={{ flex: 1 }}>
-                            <div style={{ fontWeight: 700, fontSize: '0.875rem', color: 'var(--text-primary)', marginBottom: '0.2rem' }}>
-                              {badgeLabel}
+                          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.75rem', flex: 1, minWidth: '240px' }}>
+                            <div style={{ marginTop: '0.1rem', color: accentColor, flexShrink: 0 }}>
+                              {React.createElement(alertIcon, { size: 20 })}
                             </div>
-                            <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                              {alertMessage}
+                            <div style={{ flex: 1 }}>
+                              <div style={{ fontWeight: 700, fontSize: '0.9rem', color: accentColor, marginBottom: '0.2rem' }}>
+                                {statusTitle}
+                              </div>
+                              <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                                {alertMessage}
+                              </div>
                             </div>
                           </div>
+
+                          {showDownloadBtn && (
+                            <button
+                              className="btn btn-primary"
+                              style={{ fontSize: '0.85rem', padding: '0.6rem 1.15rem', background: 'var(--status-present)', borderColor: 'var(--status-present)' }}
+                              disabled={downloadingVerifiedCsv}
+                              onClick={() => handleDownloadVerifiedReport(verifData.sessionInfo?.id || activeSession?.id)}
+                            >
+                              <Download size={15} />
+                              <span>{downloadingVerifiedCsv ? 'Downloading...' : 'Download Attendance Report'}</span>
+                            </button>
+                          )}
                         </div>
 
                         {/* Quick Action Buttons */}
@@ -2275,7 +2370,7 @@ export default function TeacherDashboard() {
                     title={!isCameraActive ? (cameraMode === 'WEBCAM' ? 'Open the laptop camera first' : 'Connect the CCTV feed first') : ''}
                   >
                     <Aperture size={18} />
-                    {runningHc ? 'Processing Headcount...' : 'Capture Snapshot & Run Headcount'}
+                    {runningHc ? 'Analyzing headcount...' : 'Capture Snapshot & Run Headcount'}
                   </button>
 
                   {isCameraActive && cameraMode === 'WEBCAM' && (
@@ -2299,50 +2394,100 @@ export default function TeacherDashboard() {
                   )}
 
                   {!activeSession && (
-                    <span style={{ fontSize: '0.8rem', color: 'var(--status-absent)', fontWeight: 600 }}>
-                      ⚠️ Start an attendance session to link verification.
+                    <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+                      Standalone camera test active — start an attendance session to compare against scanned ID cards.
                     </span>
                   )}
                 </div>
               </div>
 
               {/* Snapshot Result Card */}
-              {hcResult && (
-                <div className="card" style={{ padding: '1.5rem', marginBottom: '1.5rem', border: '1.5px solid var(--status-present)', background: 'var(--status-present-bg)' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--status-present)', fontWeight: 800, fontSize: '1rem' }}>
-                      <CheckCircle2 size={18} /> AI Vision Headcount Result
-                    </div>
-                    <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
-                      {fmtDateTime(hcResult.timestamp)}
-                    </span>
-                  </div>
+              {hcResult && (() => {
+                const aiHeadcount = hcResult.headcount ?? hcResult.detected_count ?? hcResult.headcount_detected ?? 0
+                const scannedIds = hcResult.scanned_id_count ?? hcResult.expected_count ?? hcResult.rfid_swipes_count ?? null
+                const statusVal = (hcResult.status || 'STANDALONE_TEST').toUpperCase()
+                const isMatch = statusVal === 'MATCH'
+                const isProxy = statusVal === 'PROXY_ALERT' || statusVal === 'MISMATCH_FEWER'
+                const isUnscanned = statusVal === 'UNSCANNED_STUDENTS' || statusVal === 'MISMATCH_MORE'
 
-                  <div style={{ display: 'flex', gap: '1.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
-                    {snapshotPreview && (
-                      <div style={{ width: '140px', height: '100px', borderRadius: '0.5rem', overflow: 'hidden', border: '1px solid var(--border-default)', flexShrink: 0 }}>
-                        <img src={snapshotPreview} alt="Captured Snapshot" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                const cardBorder = isMatch ? 'var(--status-present)' : isProxy ? 'var(--status-absent)' : isUnscanned ? '#d97706' : 'var(--primary-600)'
+                const cardBg = isMatch ? 'var(--status-present-bg)' : isProxy ? 'var(--status-absent-bg)' : isUnscanned ? 'rgba(245, 158, 11, 0.08)' : 'var(--primary-50)'
+                const titleColor = cardBorder
+                const verdictTitle = hcResult.verdict_title || (isMatch ? 'No Proxy Detected — Attendance Verified & Ready to Download' : statusVal)
+                const verdictMessage = hcResult.verdict_message || hcResult.notes || ''
+                const annotatedImg = hcResult.annotated_image_base64 || snapshotPreview
+
+                return (
+                  <div className="card" style={{ padding: '1.5rem', marginBottom: '1.5rem', border: `2px solid ${cardBorder}`, background: cardBg }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: titleColor, fontWeight: 800, fontSize: '1.05rem' }}>
+                        {isMatch ? <CheckCircle2 size={20} /> : isProxy || isUnscanned ? <AlertCircle size={20} /> : <Camera size={20} />}
+                        <span>
+                          {isMatch ? 'No Proxy Detected — Attendance Verified & Ready to Download' : verdictTitle}
+                        </span>
+                      </div>
+                      <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+                        {fmtDateTime(hcResult.timestamp)}
+                      </span>
+                    </div>
+
+                    {/* Verdict message + direct download when verified */}
+                    {verdictMessage && (
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', padding: '0.875rem 1rem', borderRadius: '0.5rem', background: 'var(--bg-card)', border: `1px solid ${cardBorder}`, marginBottom: '1.25rem' }}>
+                        <span style={{ fontSize: '0.875rem', color: 'var(--text-primary)', fontWeight: 500, flex: 1 }}>
+                          {verdictMessage}
+                        </span>
+                        {isMatch && (hcResult.session_id || activeSession?.id) && (
+                          <button
+                            className="btn btn-primary"
+                            style={{ fontSize: '0.825rem', padding: '0.5rem 1rem', background: 'var(--status-present)', borderColor: 'var(--status-present)' }}
+                            disabled={downloadingVerifiedCsv}
+                            onClick={() => handleDownloadVerifiedReport(hcResult.session_id || activeSession?.id)}
+                          >
+                            <Download size={14} />
+                            <span>{downloadingVerifiedCsv ? 'Downloading...' : 'Download Attendance Report'}</span>
+                          </button>
+                        )}
                       </div>
                     )}
-                    <div style={{ flex: 1, minWidth: '220px' }}>
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.75rem' }}>
-                        <div style={{ background: 'var(--bg-card)', padding: '0.625rem 0.875rem', borderRadius: '0.375rem', border: '1px solid var(--border-default)' }}>
-                          <div style={{ fontSize: '0.725rem', color: 'var(--text-muted)', fontWeight: 600 }}>CAMERA DETECTED</div>
-                          <div style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)' }}>{hcResult.detected_count ?? hcResult.headcount_detected} Heads</div>
+
+                    {/* Metrics side-by-side + Annotated Snapshot */}
+                    <div style={{ display: 'flex', gap: '1.5rem', alignItems: 'flex-start', flexWrap: 'wrap' }}>
+                      {annotatedImg && (
+                        <div style={{ width: '320px', maxWidth: '100%', borderRadius: '0.5rem', overflow: 'hidden', border: '1px solid var(--border-default)', background: '#0f172a', flexShrink: 0 }}>
+                          <img src={annotatedImg} alt="AI Annotated Snapshot" style={{ width: '100%', height: 'auto', display: 'block', objectFit: 'contain' }} />
+                          <div style={{ fontSize: '0.72rem', color: '#cbd5e1', padding: '0.35rem 0.6rem', textAlign: 'center' }}>
+                            YOLO26 Annotated Detection Frame
+                          </div>
                         </div>
-                        <div style={{ background: 'var(--bg-card)', padding: '0.625rem 0.875rem', borderRadius: '0.375rem', border: '1px solid var(--border-default)' }}>
-                          <div style={{ fontSize: '0.725rem', color: 'var(--text-muted)', fontWeight: 600 }}>RFID SWIPES</div>
-                          <div style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)' }}>{hcResult.expected_count ?? hcResult.rfid_swipes_count} Swipes</div>
+                      )}
+                      <div style={{ flex: 1, minWidth: '220px' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))', gap: '0.75rem' }}>
+                          <div style={{ background: 'var(--bg-card)', padding: '0.75rem 1rem', borderRadius: '0.375rem', border: '1px solid var(--border-default)' }}>
+                            <div style={{ fontSize: '0.725rem', color: 'var(--text-muted)', fontWeight: 600 }}>AI HEADCOUNT</div>
+                            <div style={{ fontSize: '1.5rem', fontWeight: 900, color: titleColor }}>{aiHeadcount} Heads</div>
+                          </div>
+                          <div style={{ background: 'var(--bg-card)', padding: '0.75rem 1rem', borderRadius: '0.375rem', border: '1px solid var(--border-default)' }}>
+                            <div style={{ fontSize: '0.725rem', color: 'var(--text-muted)', fontWeight: 600 }}>SCANNED ID CARDS</div>
+                            <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'var(--primary-600)' }}>
+                              {scannedIds !== null ? `${scannedIds} Cards` : '—'}
+                            </div>
+                          </div>
+                          <div style={{ background: 'var(--bg-card)', padding: '0.75rem 1rem', borderRadius: '0.375rem', border: '1px solid var(--border-default)' }}>
+                            <div style={{ fontSize: '0.725rem', color: 'var(--text-muted)', fontWeight: 600 }}>VERDICT STATUS</div>
+                            <div style={{ fontSize: '0.95rem', fontWeight: 800, color: titleColor }}>{statusVal}</div>
+                          </div>
                         </div>
-                        <div style={{ background: 'var(--bg-card)', padding: '0.625rem 0.875rem', borderRadius: '0.375rem', border: '1px solid var(--border-default)' }}>
-                          <div style={{ fontSize: '0.725rem', color: 'var(--text-muted)', fontWeight: 600 }}>AUDIT STATUS</div>
-                          <div style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--status-present)' }}>{hcResult.status}</div>
-                        </div>
+                        {hcResult.notes && (
+                          <div style={{ marginTop: '0.75rem', fontSize: '0.775rem', color: 'var(--text-secondary)' }}>
+                            {hcResult.notes}
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
-                </div>
-              )}
+                )
+              })()}
 
               {/* Timer Settings Card */}
               {hcSettings && (

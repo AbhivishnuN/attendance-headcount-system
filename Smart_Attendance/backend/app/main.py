@@ -65,6 +65,8 @@ app.include_router(auth.router)
 app.include_router(student.router)
 app.include_router(teacher.router)
 app.include_router(camera.router)
+app.include_router(camera.api_headcount_router)
+app.include_router(camera.api_dashboard_router)
 
 
 @app.get("/")

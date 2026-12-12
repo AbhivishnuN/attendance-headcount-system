@@ -482,3 +482,27 @@ class ManualAttendanceReport(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False, index=True)
 
     teacher = relationship("Teacher")
+
+
+# -------------------------------------------------------------
+# 18. HeadcountVerification Model (YOLO26 Analysis & Dashboard Sync)
+# -------------------------------------------------------------
+class HeadcountVerification(Base):
+    __tablename__ = "headcount_verifications"
+
+    id = Column(Integer, primary_key=True, index=True)
+    session_id = Column(Integer, ForeignKey("attendance_sessions.id", ondelete="SET NULL"), nullable=True, index=True)
+    teacher_id = Column(Integer, ForeignKey("teachers.id", ondelete="CASCADE"), nullable=True, index=True)
+    source = Column(String(30), default="laptop_camera", nullable=False)
+    ai_headcount = Column(Integer, nullable=False)
+    scanned_id_count = Column(Integer, nullable=True)
+    difference = Column(Integer, nullable=True)
+    status = Column(String(40), nullable=False, index=True)  # MATCH | PROXY_ALERT | UNSCANNED_STUDENTS | STANDALONE_TEST
+    verdict_title = Column(String(120), nullable=False)
+    verdict_message = Column(Text, nullable=False)
+    report_ready = Column(Boolean, default=False, nullable=False)
+    timestamp = Column(DateTime(timezone=True), server_default=func.now(), nullable=False, index=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    teacher = relationship("Teacher")
+    session = relationship("AttendanceSession")

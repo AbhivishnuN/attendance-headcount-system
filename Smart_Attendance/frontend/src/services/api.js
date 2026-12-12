@@ -117,7 +117,10 @@ export const teacherApi = {
   getAllIssues:   () => apiRequest('/teacher/issues'),
   resolveIssue:  (data) => apiRequest('/teacher/issues/resolve', { method: 'POST', body: JSON.stringify(data) }),
 
-  // Camera API
-  getCameraStatus: () => apiRequest('/camera/status'),
-  captureCamera: (data) => apiRequest('/camera/capture', { method: 'POST', body: JSON.stringify(data) }),
+  // Camera & AI Headcount Analysis API
+  getCameraStatus:            () => apiRequest('/camera/status'),
+  captureCamera:              (data) => apiRequest('/camera/capture', { method: 'POST', body: JSON.stringify(data) }),
+  analyzeHeadcount:           (data) => apiRequest('/api/headcount/analyze', { method: 'POST', body: JSON.stringify(data) }),
+  getDashboardSummary:        (sessionId) => apiRequest(`/api/dashboard/summary${sessionId ? `?session_id=${sessionId}` : ''}`),
+  downloadSessionReportCsv:   (sessionId) => apiRequest(`/api/reports/session/${sessionId}/download`),
 }

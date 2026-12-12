@@ -28,6 +28,7 @@ from app.models.models import (
     ManualSectionAttendance,
     GeneratedReport,
     ManualAttendanceReport,
+    HeadcountVerification,
 )
 
 __all__ = [
@@ -60,4 +61,5 @@ __all__ = [
     "ManualSectionAttendance",
     "GeneratedReport",
     "ManualAttendanceReport",
+    "HeadcountVerification",
 ]

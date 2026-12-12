@@ -1748,13 +1748,12 @@ def get_verification_logs(
         {
             "id": log.id,
             "session_id": log.session_id,
-            "headcount_record_id": log.headcount_record_id,
             "discrepancy_type": log.discrepancy_type.value if log.discrepancy_type else None,
             "severity": log.severity.value if log.severity else None,
-            "rfid_count": log.rfid_count,
-            "camera_count": log.camera_count,
-            "discrepancy_count": log.discrepancy_count,
-            "review_status": log.review_status.value if log.review_status else "PENDING",
+            "rfid_count": log.rfid_swipes_count,
+            "camera_count": log.headcount_detected,
+            "discrepancy_count": abs((log.headcount_detected or 0) - (log.rfid_swipes_count or 0)),
+            "review_status": log.review_status.value if log.review_status else "PENDING_REVIEW",
             "reviewer_notes": log.reviewer_notes,
             "created_at": log.created_at.isoformat() if log.created_at else None,
         }
