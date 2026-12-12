@@ -33,7 +33,12 @@ from app.models import (
     ScanMethod,
 )
 from app.services.security import hash_password, create_access_token
-from app.services.headcount_ai import count_people_in_image, _yolo_model
+from app.services.headcount_ai import (
+    count_people_in_image,
+    count_people_with_onnx,
+    _postprocess_onnx,
+    _yolo_model,
+)
 
 
 test_engine = create_engine(
@@ -143,6 +148,28 @@ def test_yolo26_service_loaded_and_counts_people():
     assert res["annotated_image_base64"].startswith("data:image/jpeg;base64,")
     assert "avg_confidence" in res
     assert "notes" in res
+
+    # Verify standalone ONNX engine (without ultralytics) produces valid output
+    onnx_res = count_people_with_onnx(_dummy_jpeg_bytes())
+    assert isinstance(onnx_res["headcount"], int)
+    assert onnx_res["annotated_image_base64"].startswith("data:image/jpeg;base64,")
+    assert "onnxruntime" in onnx_res["notes"]
+
+    # Verify (1, N, 6) NMS-free layout postprocessing filters class 0 & conf >= 0.30
+    nms_free = np.array([[[10.0, 20.0, 100.0, 200.0, 0.85, 0.0], [10.0, 20.0, 50.0, 60.0, 0.90, 2.0]]], dtype=np.float32)
+    boxes_6, scores_6 = _postprocess_onnx([nms_free], (480, 640), 1.0, (0, 0))
+    assert len(boxes_6) == 1
+    assert scores_6[0] == pytest.approx(0.85, abs=1e-4)
+
+    # Verify (1, 84, N) raw layout postprocessing filters class 0 & conf >= 0.30
+    raw_84 = np.zeros((1, 84, 2), dtype=np.float32)
+    raw_84[0, :4, 0] = [100.0, 120.0, 50.0, 140.0]
+    raw_84[0, 4, 0] = 0.78  # class 0 (person)
+    raw_84[0, :4, 1] = [200.0, 200.0, 40.0, 40.0]
+    raw_84[0, 6, 1] = 0.92  # class 2 (car)
+    boxes_84, scores_84 = _postprocess_onnx([raw_84], (480, 640), 1.0, (0, 0))
+    assert len(boxes_84) == 1
+    assert scores_84[0] == pytest.approx(0.78, abs=1e-4)
 
 
 def test_standalone_headcount_without_active_session():
