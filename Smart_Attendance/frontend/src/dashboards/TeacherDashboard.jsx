@@ -820,13 +820,18 @@ export default function TeacherDashboard() {
     setRunningHc(true)
     setHcResult(null)
     try {
-      // Capture current video frame onto an offscreen canvas as JPEG
+      // Capture current video frame onto an offscreen canvas (max width 640px) as JPEG (0.75)
+      const rawW = videoRef.current.videoWidth || 640
+      const rawH = videoRef.current.videoHeight || 480
+      const scale = rawW > 640 ? 640 / rawW : 1
+      const targetW = Math.max(1, Math.round(rawW * scale))
+      const targetH = Math.max(1, Math.round(rawH * scale))
       const canvas = document.createElement('canvas')
-      canvas.width = videoRef.current.videoWidth || 640
-      canvas.height = videoRef.current.videoHeight || 480
+      canvas.width = targetW
+      canvas.height = targetH
       const ctx = canvas.getContext('2d')
-      ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height)
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.85)
+      ctx.drawImage(videoRef.current, 0, 0, targetW, targetH)
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.75)
       setSnapshotPreview(dataUrl)
 
       // Post to reusable YOLO26 headcount endpoint (works with or without an active session)

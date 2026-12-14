@@ -1,5 +1,7 @@
 import base64
+import importlib.util
 import os
+import threading
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -13,12 +15,8 @@ except Exception:
     ort = None  # type: ignore
     ORT_AVAILABLE = False
 
-try:
-    from ultralytics import YOLO
-    ULTRALYTICS_AVAILABLE = True
-except Exception:
-    YOLO = None  # type: ignore
-    ULTRALYTICS_AVAILABLE = False
+ULTRALYTICS_AVAILABLE = importlib.util.find_spec("ultralytics") is not None
+YOLO = None  # Loaded lazily inside _init_pt_model() only when needed
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent.parent
 PROJECT_ROOT_DIR = BACKEND_DIR.parent
@@ -75,68 +73,74 @@ def _resolve_model_paths() -> Tuple[str, str]:
 PT_MODEL_PATH, ONNX_MODEL_PATH = _resolve_model_paths()
 ENGINE_PREF = _read_env_var("HEADCOUNT_ENGINE", "auto").lower()
 
+_model_lock = threading.Lock()
 _yolo_model = None
 _ort_session = None
 _ort_input_name: Optional[str] = None
 
 
 def _init_ort_session():
-    """Creates a memory-safe CPU InferenceSession for ONNX."""
+    """Lazily creates and caches a memory-safe CPU InferenceSession for ONNX."""
     global _ort_session, _ort_input_name
     if _ort_session is not None:
         return _ort_session
-    if not ORT_AVAILABLE:
-        raise RuntimeError("onnxruntime is not installed.")
-    if not Path(ONNX_MODEL_PATH).is_file():
-        raise FileNotFoundError(f"ONNX model file not found: {ONNX_MODEL_PATH}")
+    with _model_lock:
+        if _ort_session is not None:
+            return _ort_session
+        if not ORT_AVAILABLE:
+            raise RuntimeError("onnxruntime is not installed.")
+        if not Path(ONNX_MODEL_PATH).is_file():
+            raise FileNotFoundError(f"ONNX model file not found: {ONNX_MODEL_PATH}")
 
-    sess_opts = ort.SessionOptions()
-    sess_opts.intra_op_num_threads = 2
-    sess_opts.inter_op_num_threads = 1
-    sess_opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+        sess_opts = ort.SessionOptions()
+        sess_opts.intra_op_num_threads = 2
+        sess_opts.inter_op_num_threads = 1
+        sess_opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
 
-    _ort_session = ort.InferenceSession(
-        ONNX_MODEL_PATH,
-        sess_options=sess_opts,
-        providers=["CPUExecutionProvider"],
-    )
-    _ort_input_name = _ort_session.get_inputs()[0].name
-    return _ort_session
+        _ort_session = ort.InferenceSession(
+            ONNX_MODEL_PATH,
+            sess_options=sess_opts,
+            providers=["CPUExecutionProvider"],
+        )
+        _ort_input_name = _ort_session.get_inputs()[0].name
+        return _ort_session
 
 
 def _init_pt_model():
-    """Loads PyTorch YOLO26 once at startup when ultralytics + .pt are available."""
-    global _yolo_model
+    """Lazily imports ultralytics and caches PyTorch YOLO26 on first request."""
+    global _yolo_model, YOLO
     if _yolo_model is not None:
         return _yolo_model
-    if not ULTRALYTICS_AVAILABLE:
-        raise RuntimeError("ultralytics is not installed.")
-    _yolo_model = YOLO(PT_MODEL_PATH)
-    return _yolo_model
+    with _model_lock:
+        if _yolo_model is not None:
+            return _yolo_model
+        if not ULTRALYTICS_AVAILABLE:
+            raise RuntimeError("ultralytics is not installed.")
+        if YOLO is None:
+            from ultralytics import YOLO as _UltralyticsYOLO
+            YOLO = _UltralyticsYOLO
+        _yolo_model = YOLO(PT_MODEL_PATH)
+        return _yolo_model
 
 
 def _select_active_engine() -> str:
     """
-    Determines active inference engine based on HEADCOUNT_ENGINE ('auto' | 'onnx' | 'pt')
-    and installed packages / model files.
+    Determines which inference engine will be lazily initialized on first use
+    based on HEADCOUNT_ENGINE ('auto' | 'onnx' | 'pt') and installed packages/files.
+    Does NOT load the model at startup.
     """
     if ENGINE_PREF == "onnx":
-        _init_ort_session()
         return "onnx"
 
     if ENGINE_PREF == "pt":
         if ULTRALYTICS_AVAILABLE and Path(PT_MODEL_PATH).is_file():
-            _init_pt_model()
             return "pt"
-        _init_ort_session()
         return "onnx"
 
-    # 'auto': prefer ONNX when ultralytics or .pt is absent (Render), else local PT or ONNX
+    # 'auto': prefer ONNX when ultralytics or .pt is absent (Render), else local PT
     if not ULTRALYTICS_AVAILABLE or not Path(PT_MODEL_PATH).is_file():
-        _init_ort_session()
         return "onnx"
 
-    _init_pt_model()
     return "pt"
 
 

@@ -81,7 +81,7 @@ def root():
 
 @app.get("/health")
 def health_check():
-    return {"status": "healthy", "database": "connected"}
+    return {"status": "ok"}
 
 
 @app.on_event("startup")

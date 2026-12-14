@@ -33,11 +33,11 @@ from app.models import (
     ScanMethod,
 )
 from app.services.security import hash_password, create_access_token
+from app.services import headcount_ai
 from app.services.headcount_ai import (
     count_people_in_image,
     count_people_with_onnx,
     _postprocess_onnx,
-    _yolo_model,
 )
 
 
@@ -141,19 +141,30 @@ def _teacher_headers():
     return {"Authorization": f"Bearer {token}"}
 
 
-def test_yolo26_service_loaded_and_counts_people():
-    assert _yolo_model is not None
+def test_health_endpoint_lightweight():
+    res = client.get("/health")
+    assert res.status_code == 200
+    assert res.json() == {"status": "ok"}
+
+
+def test_yolo26_service_lazy_loads_and_counts_people():
+    # Lazy-loaded: ONNX session starts as None until first inference request
+    assert headcount_ai._ort_session is None
     res = count_people_in_image(_dummy_jpeg_bytes())
     assert isinstance(res["headcount"], int)
     assert res["annotated_image_base64"].startswith("data:image/jpeg;base64,")
     assert "avg_confidence" in res
     assert "notes" in res
 
-    # Verify standalone ONNX engine (without ultralytics) produces valid output
+    # Verify standalone ONNX engine loads lazily on first call and caches session
     onnx_res = count_people_with_onnx(_dummy_jpeg_bytes())
+    cached_session = headcount_ai._ort_session
+    assert cached_session is not None
     assert isinstance(onnx_res["headcount"], int)
     assert onnx_res["annotated_image_base64"].startswith("data:image/jpeg;base64,")
     assert "onnxruntime" in onnx_res["notes"]
+    count_people_with_onnx(_dummy_jpeg_bytes())
+    assert headcount_ai._ort_session is cached_session
 
     # Verify (1, N, 6) NMS-free layout postprocessing filters class 0 & conf >= 0.30
     nms_free = np.array([[[10.0, 20.0, 100.0, 200.0, 0.85, 0.0], [10.0, 20.0, 50.0, 60.0, 0.90, 2.0]]], dtype=np.float32)
@@ -312,6 +323,7 @@ def test_headcount_comparison_verdicts_dashboard_and_csv_download():
     assert d_body["verification_status"] == "MATCH"
     assert d_body["verdict_title"] == "No Proxy Detected"
     assert d_body["report_ready"] is True
+    assert "annotated_image_base64" not in d_body
 
     # Verification logs endpoint works cleanly
     r_logs = client.get("/verification/logs", headers=headers)
