@@ -85,6 +85,13 @@ export const teacherApi = {
   submitManualSectionAttendance:(data) => apiRequest('/attendance/manual-section', { method: 'POST', body: JSON.stringify(data) }),
   getManualSectionAttendance:   (date, section) => apiRequest(`/attendance/manual-section?date=${encodeURIComponent(date)}&section=${encodeURIComponent(section)}`),
   getAllSessions:                () => apiRequest('/sessions/all'),
+  getAllAttendance:              ({ sessionId, search } = {}) => {
+    const qs = new URLSearchParams()
+    if (sessionId) qs.set('session_id', sessionId)
+    if (search) qs.set('search', search)
+    const queryStr = qs.toString()
+    return apiRequest(`/attendance/all${queryStr ? `?${queryStr}` : ''}`)
+  },
 
   // Scan (same endpoint STM32 will call)
   processScan: (data) => apiRequest('/scan', { method: 'POST', body: JSON.stringify(data) }),

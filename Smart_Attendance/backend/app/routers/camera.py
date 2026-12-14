@@ -351,6 +351,7 @@ def analyze_headcount(
         "success": True,
         "session_id": target_session.id if target_session else None,
         "headcount": headcount,
+        "ignored_spoofs": ai_res.get("ignored_spoofs", 0),
         "scanned_id_count": scanned_id_count,
         "attendance_count": scanned_id_count,
         "difference": verdict["difference"],

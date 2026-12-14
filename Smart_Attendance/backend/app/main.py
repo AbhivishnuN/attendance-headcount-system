@@ -8,7 +8,7 @@ from app.models import User, Teacher, Student, Class, Subject, RoleEnum
 from app.services.security import hash_password
 
 # Import routers
-from app.routers import auth, student, teacher, camera
+from app.routers import auth, student, teacher, camera, hardware
 
 # Create tables in the database automatically
 Base.metadata.create_all(bind=engine)
@@ -67,6 +67,7 @@ app.include_router(teacher.router)
 app.include_router(camera.router)
 app.include_router(camera.api_headcount_router)
 app.include_router(camera.api_dashboard_router)
+app.include_router(hardware.router)
 
 
 @app.get("/")

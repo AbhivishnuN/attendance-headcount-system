@@ -917,26 +917,119 @@ def get_session_attendance(
         .all()
     )
 
+    subj_name = session.subject.name if session.subject else "Unknown"
+    subj_code = session.subject.code if session.subject else ""
+    cls_name = session.class_obj.name if session.class_obj else "Unknown"
+
     items = []
     for r in records:
         stu = r.student
+        is_hw = r.scan_method in (ScanMethod.RFID_CARD, ScanMethod.STM32_SERIAL)
         items.append({
             "record_id": r.id,
+            "session_id": session.id,
+            "session_status": session.status.value,
+            "subject_name": subj_name,
+            "subject_code": subj_code,
+            "class_name": cls_name,
             "student_id": stu.id if stu else None,
             "roll_no": stu.roll_no if stu else "N/A",
+            "usn": stu.usn if stu else None,
             "card_id": stu.student_id if stu else "N/A",
+            "rfid_uid": stu.rfid_uid if stu else None,
             "name": stu.name if stu else "Unknown",
             "status": r.status.value,
             "verification_status": r.verification_status.value,
             "scan_method": r.scan_method.value,
             "method": _normalize_method(r.scan_method),
+            "method_label": "RFID" if is_hw else "Manual",
             "timestamp": r.timestamp.isoformat() if r.timestamp else None,
         })
 
     return {
         "session_id": session.id,
+        "subject_name": subj_name,
+        "class_name": cls_name,
         "total_marked": len(items),
         "present_count": sum(1 for r in items if r["status"] == "PRESENT"),
+        "absent_count": sum(1 for r in items if r["status"] == "ABSENT"),
+        "records": items,
+    }
+
+
+@router.get("/attendance/all")
+def get_all_attendance_records(
+    session_id: Optional[int] = Query(default=None),
+    search: Optional[str] = Query(default=None),
+    limit: int = Query(default=300, ge=1, le=1000),
+    teacher: Teacher = Depends(get_current_teacher),
+    db: Session = Depends(get_db),
+):
+    """Returns all recorded student attendance entries (live + historical) for this teacher."""
+    query = (
+        db.query(AttendanceRecord)
+        .join(AttendanceSession, AttendanceRecord.session_id == AttendanceSession.id)
+        .filter(AttendanceSession.teacher_id == teacher.id)
+    )
+    if session_id is not None:
+        query = query.filter(AttendanceRecord.session_id == session_id)
+
+    rows = (
+        query.order_by(AttendanceRecord.timestamp.desc(), AttendanceRecord.id.desc())
+        .limit(limit)
+        .all()
+    )
+
+    q_norm = (search or "").strip().lower()
+    items = []
+    for r in rows:
+        stu = r.student
+        sess = r.session
+        subj_name = sess.subject.name if (sess and sess.subject) else "Unknown"
+        subj_code = sess.subject.code if (sess and sess.subject) else ""
+        cls_name = sess.class_obj.name if (sess and sess.class_obj) else "Unknown"
+        is_hw = r.scan_method in (ScanMethod.RFID_CARD, ScanMethod.STM32_SERIAL)
+
+        if q_norm:
+            haystack = " ".join([
+                stu.name if stu else "",
+                stu.roll_no if stu else "",
+                (stu.usn or "") if stu else "",
+                (stu.rfid_uid or "") if stu else "",
+                (stu.student_id or "") if stu else "",
+                subj_name,
+                subj_code,
+                cls_name,
+                f"#{sess.id}" if sess else "",
+            ]).lower()
+            if q_norm not in haystack:
+                continue
+
+        items.append({
+            "record_id": r.id,
+            "session_id": r.session_id,
+            "session_status": sess.status.value if sess else "UNKNOWN",
+            "subject_name": subj_name,
+            "subject_code": subj_code,
+            "class_name": cls_name,
+            "student_id": stu.id if stu else None,
+            "roll_no": stu.roll_no if stu else "N/A",
+            "usn": stu.usn if stu else None,
+            "card_id": stu.student_id if stu else "N/A",
+            "rfid_uid": stu.rfid_uid if stu else None,
+            "name": stu.name if stu else "Unknown",
+            "status": r.status.value,
+            "verification_status": r.verification_status.value,
+            "scan_method": r.scan_method.value,
+            "method": _normalize_method(r.scan_method),
+            "method_label": "RFID" if is_hw else "Manual",
+            "timestamp": r.timestamp.isoformat() if r.timestamp else None,
+        })
+
+    return {
+        "total_records": len(items),
+        "present_count": sum(1 for r in items if r["status"] == "PRESENT"),
+        "absent_count": sum(1 for r in items if r["status"] == "ABSENT"),
         "records": items,
     }
 

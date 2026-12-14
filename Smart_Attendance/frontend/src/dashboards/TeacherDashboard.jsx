@@ -468,30 +468,46 @@ export default function TeacherDashboard() {
 
   // ─── ATTENDANCE TABLE ────────────────────────────────────
   const [attendanceRecords, setAttendanceRecords] = useState([])
+  const [allAttendanceRecords, setAllAttendanceRecords] = useState([])
+  const [attendanceSessionOptions, setAttendanceSessionOptions] = useState([])
+  const [attendanceSessionFilter, setAttendanceSessionFilter] = useState('active')
+  const [attendanceSearch, setAttendanceSearch] = useState('')
   const [attendanceLoading, setAttendanceLoading] = useState(false)
   const [newRowId, setNewRowId] = useState(null)
   const [scanInput, setScanInput] = useState('')
   const [scanning, setScanning] = useState(false)
 
-  const fetchAttendance = useCallback(async () => {
-    if (!activeSession) return
-    setAttendanceLoading(true)
+  const fetchAttendance = useCallback(async (silent = false) => {
+    if (!silent) setAttendanceLoading(true)
     try {
-      const data = await teacherApi.getSessionAttendance(activeSession.id)
-      setAttendanceRecords(data.records || [])
+      const [sessionAtt, allAtt, sessionsList] = await Promise.all([
+        activeSession?.id ? teacherApi.getSessionAttendance(activeSession.id).catch(() => null) : Promise.resolve(null),
+        teacherApi.getAllAttendance().catch(() => null),
+        teacherApi.getAllSessions().catch(() => []),
+      ])
+      setAttendanceRecords(sessionAtt?.records || [])
+      if (allAtt?.records) {
+        setAllAttendanceRecords(allAtt.records)
+      }
+      if (Array.isArray(sessionsList)) {
+        setAttendanceSessionOptions(sessionsList)
+      }
     } catch (err) {
       showToast(err.message || 'Failed to load attendance.', 'error')
     } finally {
-      setAttendanceLoading(false)
+      if (!silent) setAttendanceLoading(false)
     }
   }, [activeSession])
 
   useEffect(() => {
     if (activeTab !== 'attendance_table') return
     fetchAttendance()
-    const interval = setInterval(fetchAttendance, 5000)
+    if (!activeSession?.id) return
+    const interval = setInterval(() => {
+      fetchAttendance(true)
+    }, 4000)
     return () => clearInterval(interval)
-  }, [activeTab, fetchAttendance])
+  }, [activeTab, activeSession, fetchAttendance])
 
   const handleSimulateScan = async () => {
     if (!scanInput.trim()) { showToast('Enter a Roll No or Card UID.', 'warning'); return }
@@ -517,15 +533,50 @@ export default function TeacherDashboard() {
   }
 
   const attendanceColumns = [
-    { header: 'Time', key: 'timestamp', render: (r) => <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.825rem' }}>{fmtTime(r.timestamp)}</span> },
-    { header: 'Roll No', key: 'roll_no', render: (r) => <strong>{r.roll_no}</strong> },
-    { header: 'Name', key: 'name' },
-    { header: 'Card UID', key: 'card_id', render: (r) => <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.775rem', color: 'var(--text-muted)' }}>{r.card_id}</span> },
+    { header: 'Student Name', key: 'name', render: (r) => <strong>{r.name || 'Unknown'}</strong> },
+    {
+      header: 'Roll / USN',
+      key: 'usn',
+      render: (r) => (
+        <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.825rem' }}>
+          {r.usn || r.roll_no || r.card_id || '—'}
+        </span>
+      ),
+    },
+    {
+      header: 'RFID UID',
+      key: 'rfid_uid',
+      render: (r) => (
+        <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.775rem', color: 'var(--text-muted)' }}>
+          {r.rfid_uid || r.card_id || '—'}
+        </span>
+      ),
+    },
+    {
+      header: 'Subject / Session',
+      key: 'subject_name',
+      render: (r) => (
+        <span style={{ fontSize: '0.825rem', color: 'var(--text-secondary)' }}>
+          {r.subject_name || activeSession?.subject_name || 'Session'}
+          {r.session_id ? ` (#${r.session_id})` : activeSession?.id ? ` (#${activeSession.id})` : ''}
+        </span>
+      ),
+    },
+    {
+      header: 'Scan Time',
+      key: 'timestamp',
+      render: (r) => (
+        <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.8rem' }}>
+          {r.timestamp ? fmtDateTime(r.timestamp) : '—'}
+        </span>
+      ),
+    },
+    { header: 'Status', key: 'status', render: (r) => <StatusBadge status={r.status} /> },
     {
       header: 'Method',
       key: 'scan_method',
       render: (r) => {
-        const isHw = r.scan_method === 'RFID_CARD' || r.scan_method === 'STM32_SERIAL'
+        const isHw = r.method_label === 'RFID' || r.scan_method === 'RFID_CARD' || r.scan_method === 'STM32_SERIAL'
         return (
           <span
             style={{
@@ -541,13 +592,11 @@ export default function TeacherDashboard() {
               border: `1px solid ${isHw ? 'rgba(6, 182, 212, 0.35)' : 'var(--border-default)'}`,
             }}
           >
-            {isHw ? 'Hardware/Scanned' : 'Manual'}
+            {isHw ? 'RFID' : 'Manual'}
           </span>
         )
       },
     },
-    { header: 'Status', key: 'status', render: (r) => <StatusBadge status={r.status} /> },
-    { header: 'Verification', key: 'verification_status', render: (r) => <StatusBadge status={r.verification_status} type="verification" /> },
   ]
 
   // ─── MANUAL ATTENDANCE (SECTION ROSTER) ──────────────────
@@ -1629,37 +1678,78 @@ export default function TeacherDashboard() {
           )}
 
           {/* ════ ATTENDANCE TABLE ════ */}
-          {activeTab === 'attendance_table' && (
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '0.75rem' }}>
-                <h2 style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0 }}>Live Attendance Table</h2>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem', flexWrap: 'wrap' }}>
-                  <button className="btn btn-secondary" style={{ fontSize: '0.825rem' }} onClick={fetchAttendance} disabled={attendanceLoading}>
-                    <RefreshCw size={14} /> Refresh
-                  </button>
-                  {activeSession && (
-                    <button
-                      className="btn btn-primary"
-                      style={{ fontSize: '0.825rem', background: 'var(--status-present)', borderColor: 'var(--status-present)' }}
-                      onClick={handleCompleteSensorAttendance}
-                      disabled={completingSensor}
-                    >
-                      <CheckCircle2 size={15} /> {completingSensor ? 'Completing...' : 'Complete Attendance'}
-                    </button>
-                  )}
-                </div>
-              </div>
+          {activeTab === 'attendance_table' && (() => {
+            const effectiveFilter = (!activeSession && attendanceSessionFilter === 'active') ? 'all' : attendanceSessionFilter
+            const baseRecords = effectiveFilter === 'active'
+              ? attendanceRecords
+              : effectiveFilter === 'all'
+                ? (allAttendanceRecords.length > 0 ? allAttendanceRecords : attendanceRecords)
+                : allAttendanceRecords.filter((r) => String(r.session_id) === String(effectiveFilter))
 
-              <SessionBanner />
+            const q = attendanceSearch.trim().toLowerCase()
+            const filteredRecords = q
+              ? baseRecords.filter((r) => {
+                  const hay = [
+                    r.name,
+                    r.roll_no,
+                    r.usn,
+                    r.card_id,
+                    r.rfid_uid,
+                    r.subject_name,
+                    r.subject_code,
+                    r.class_name,
+                    r.session_id ? `#${r.session_id}` : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')
+                    .toLowerCase()
+                  return hay.includes(q)
+                })
+              : baseRecords
 
-              {activeSession && (
-                <>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
-                    <StatCard title="Total Marked" value={attendanceRecords.length} icon={Users} color="var(--primary-600)" bg="var(--primary-50)" />
-                    <StatCard title="Present" value={attendanceRecords.filter((r) => r.status === 'PRESENT').length} icon={CheckCircle2} color="var(--status-present)" bg="var(--status-present-bg)" />
-                    <StatCard title="Absent" value={attendanceRecords.filter((r) => r.status === 'ABSENT').length} icon={XCircle} color="var(--status-absent)" bg="var(--status-absent-bg)" />
+            const emptyMsg = !activeSession && baseRecords.length === 0
+              ? 'No attendance session is active and zero scans have been recorded yet. Start a session in "Start Attendance" to collect live RFID scans.'
+              : activeSession && baseRecords.length === 0
+                ? 'Active session running — waiting for student RFID card scans (auto-refreshing every 4s)...'
+                : 'No student attendance records match the selected search or session filter.'
+
+            return (
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '0.75rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                    <h2 style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0 }}>Live Attendance Table</h2>
+                    {activeSession && (
+                      <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.65rem', borderRadius: '9999px', background: 'var(--status-present-bg)', color: 'var(--status-present)' }}>
+                        ● Live 4s Auto-Refresh
+                      </span>
+                    )}
                   </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem', flexWrap: 'wrap' }}>
+                    <button className="btn btn-secondary" style={{ fontSize: '0.825rem' }} onClick={() => fetchAttendance(false)} disabled={attendanceLoading}>
+                      <RefreshCw size={14} style={attendanceLoading ? { animation: 'spin 1s linear infinite' } : {}} /> Refresh
+                    </button>
+                    {activeSession && (
+                      <button
+                        className="btn btn-primary"
+                        style={{ fontSize: '0.825rem', background: 'var(--status-present)', borderColor: 'var(--status-present)' }}
+                        onClick={handleCompleteSensorAttendance}
+                        disabled={completingSensor}
+                      >
+                        <CheckCircle2 size={15} /> {completingSensor ? 'Completing...' : 'Complete Attendance'}
+                      </button>
+                    )}
+                  </div>
+                </div>
 
+                <SessionBanner />
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
+                  <StatCard title="Total Records" value={filteredRecords.length} icon={Users} color="var(--primary-600)" bg="var(--primary-50)" />
+                  <StatCard title="Present" value={filteredRecords.filter((r) => r.status === 'PRESENT').length} icon={CheckCircle2} color="var(--status-present)" bg="var(--status-present-bg)" />
+                  <StatCard title="Absent" value={filteredRecords.filter((r) => r.status === 'ABSENT').length} icon={XCircle} color="var(--status-absent)" bg="var(--status-absent-bg)" />
+                </div>
+
+                {activeSession && (
                   <div className="card" style={{ padding: '1.25rem', marginBottom: '1.5rem', display: 'flex', gap: '0.75rem', alignItems: 'flex-end', flexWrap: 'wrap' }}>
                     <div style={{ flex: 1, minWidth: '220px' }}>
                       <label className="form-label" style={{ fontSize: '0.8rem' }}>Simulate RFID / STM32 Scan</label>
@@ -1669,14 +1759,54 @@ export default function TeacherDashboard() {
                       <Scan size={16} /> {scanning ? 'Scanning...' : 'Scan'}
                     </button>
                   </div>
+                )}
 
-                  {attendanceLoading ? <Loading message="Loading records..." /> : (
-                    <DataTable columns={attendanceColumns} data={attendanceRecords} emptyMessage="No scans yet. Use the simulate box above." rowKey="record_id" />
-                  )}
-                </>
-              )}
-            </div>
-          )}
+                {/* Search & Session Filter Bar */}
+                <div className="card" style={{ padding: '1rem 1.25rem', marginBottom: '1.25rem', display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                  <div style={{ flex: 2, minWidth: '220px', position: 'relative' }}>
+                    <Search size={15} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                    <input
+                      className="form-input"
+                      type="text"
+                      value={attendanceSearch}
+                      onChange={(e) => setAttendanceSearch(e.target.value)}
+                      placeholder="Search by Student Name, Roll/USN, RFID UID, or Subject..."
+                      style={{ paddingLeft: '2.25rem' }}
+                    />
+                  </div>
+                  <div style={{ flex: 1, minWidth: '220px' }}>
+                    <select
+                      className="form-input"
+                      value={effectiveFilter}
+                      onChange={(e) => setAttendanceSessionFilter(e.target.value)}
+                    >
+                      {activeSession && (
+                        <option value="active">Active Session (#{activeSession.id} — {activeSession.subject_name})</option>
+                      )}
+                      <option value="all">All Sessions (Live + History)</option>
+                      {attendanceSessionOptions.map((s) => (
+                        <option key={s.id} value={String(s.id)}>
+                          #{s.id} · {s.class_name} · {s.subject_name} ({s.status})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {attendanceLoading && filteredRecords.length === 0 ? (
+                  <Loading message="Loading attendance records..." />
+                ) : (
+                  <DataTable
+                    columns={attendanceColumns}
+                    data={filteredRecords}
+                    highlightRowId={newRowId}
+                    emptyMessage={emptyMsg}
+                    rowKey="record_id"
+                  />
+                )}
+              </div>
+            )
+          })()}
 
           {/* ════ MANUAL ATTENDANCE ════ */}
           {activeTab === 'manual_attendance' && (() => {
