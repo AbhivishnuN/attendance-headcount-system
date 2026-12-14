@@ -172,7 +172,7 @@ def test_yolo26_service_lazy_loads_and_counts_people():
     assert len(boxes_6) == 1
     assert scores_6[0] == pytest.approx(0.85, abs=1e-4)
 
-    # Verify (1, 84, N) raw layout postprocessing filters class 0 & conf >= 0.30
+    # Verify (1, 84, N) raw layout postprocessing filters class 0 & conf >= 0.35
     raw_84 = np.zeros((1, 84, 2), dtype=np.float32)
     raw_84[0, :4, 0] = [100.0, 120.0, 50.0, 140.0]
     raw_84[0, 4, 0] = 0.78  # class 0 (person)
@@ -181,6 +181,68 @@ def test_yolo26_service_lazy_loads_and_counts_people():
     boxes_84, scores_84 = _postprocess_onnx([raw_84], (480, 640), 1.0, (0, 0))
     assert len(boxes_84) == 1
     assert scores_84[0] == pytest.approx(0.78, abs=1e-4)
+
+
+def test_anti_phone_photo_spoof_filtering():
+    # 1. Screen-exclusion rule: person inside cell phone (overlap >= 0.50, area <= 1.2x screen)
+    # Real holder (large box: 300x400 = 120,000), phone (120x180 = 21,600), spoof person on screen (100x160 = 16,000)
+    raw_84 = np.zeros((1, 84, 4), dtype=np.float32)
+    # Anchor 0: Real holder centered at (480, 240), size (200x400) -> x=[380..580], y=[40..440]
+    raw_84[0, :4, 0] = [480.0, 240.0, 200.0, 400.0]
+    raw_84[0, 4, 0] = 0.88  # class 0 (person >= 0.35)
+    # Anchor 1: Phone screen at (160, 240), size (120x180) -> x=[100..220], y=[150..330]
+    raw_84[0, :4, 1] = [160.0, 240.0, 120.0, 180.0]
+    raw_84[0, 4 + 67, 1] = 0.30  # class 67 (cell phone >= 0.25)
+    # Anchor 2: Photo person inside phone at (160, 240), size (100x160) -> x=[110..210], y=[160..320]
+    raw_84[0, :4, 2] = [160.0, 240.0, 100.0, 160.0]
+    raw_84[0, 4, 2] = 0.72  # class 0 (person >= 0.35)
+    # Anchor 3: Nested held-photo person strictly inside Real holder (<=20% area, >=85% overlap)
+    # Holder area = 80,000; nested photo size (60x100 = 6,000 <= 16,000) at (480, 240)
+    raw_84[0, :4, 3] = [480.0, 240.0, 60.0, 100.0]
+    raw_84[0, 4, 3] = 0.65  # class 0 (person >= 0.35)
+
+    p_boxes, p_scores, s_boxes = headcount_ai._extract_onnx_detections([raw_84], (640, 640), 1.0, (0, 0))
+    assert len(p_boxes) == 3
+    assert len(s_boxes) == 1
+
+    valid_boxes, valid_scores, rejected = headcount_ai._filter_spoof_detections(p_boxes, p_scores, s_boxes)
+    assert len(valid_boxes) == 1
+    assert valid_scores[0] == pytest.approx(0.88, abs=1e-4)
+    assert sorted(r[1] for r in rejected) == ["spoof_nested", "spoof_screen"]
+
+    # Check annotation + ignored_spoofs output
+    frame = np.zeros((640, 640, 3), dtype=np.uint8)
+    out = headcount_ai._annotate_and_encode(frame, valid_boxes, valid_scores, "test-onnx", rejected=rejected)
+    assert out["headcount"] == 1
+    assert out["ignored_spoofs"] == 2
+    assert "ignored_spoofs=2" in out["notes"]
+    assert out["annotated_image_base64"].startswith("data:image/jpeg;base64,")
+
+    # Verify both PyTorch engine & ONNX engine share identical spoof filtering
+    from unittest.mock import MagicMock
+    mock_boxes = MagicMock()
+    mock_boxes.__len__.return_value = 4
+    mock_boxes.xyxy.cpu.return_value.numpy.return_value = np.array([
+        [380, 40, 580, 440],
+        [100, 150, 220, 330],
+        [110, 160, 210, 320],
+        [450, 190, 510, 290],
+    ], dtype=np.float32)
+    mock_boxes.conf.cpu.return_value.numpy.return_value = np.array([0.88, 0.30, 0.72, 0.65], dtype=np.float32)
+    mock_boxes.cls.cpu.return_value.numpy.return_value = np.array([0, 67, 0, 0], dtype=np.float32)
+    mock_result = MagicMock()
+    mock_result.boxes = mock_boxes
+    mock_model = MagicMock()
+    mock_model.predict.return_value = [mock_result]
+
+    with patch.object(headcount_ai, "_init_pt_model", return_value=mock_model):
+        pt_out = headcount_ai.count_people_with_pt(_dummy_jpeg_bytes())
+        assert pt_out["headcount"] == 1
+        assert pt_out["ignored_spoofs"] == 2
+        # Confirm classes=[0, 62, 63, 67] and conf=0.25 were requested from YOLO .pt
+        _, kwargs = mock_model.predict.call_args
+        assert set(kwargs["classes"]) == {0, 62, 63, 67}
+        assert kwargs["conf"] == pytest.approx(0.25)
 
 
 def test_standalone_headcount_without_active_session():

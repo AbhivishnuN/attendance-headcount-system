@@ -21,7 +21,10 @@ YOLO = None  # Loaded lazily inside _init_pt_model() only when needed
 BACKEND_DIR = Path(__file__).resolve().parent.parent.parent
 PROJECT_ROOT_DIR = BACKEND_DIR.parent
 PERSON_CLASS_ID = 0
-DEFAULT_CONF_THRESH = 0.30
+SCREEN_CLASS_IDS = (62, 63, 67)  # COCO: tv=62, laptop=63, cell phone=67
+PERSON_CONF_THRESH = 0.35
+SCREEN_CONF_THRESH = 0.25
+DEFAULT_CONF_THRESH = PERSON_CONF_THRESH
 DEFAULT_IOU_THRESH = 0.45
 INPUT_SIZE = 640
 
@@ -189,20 +192,94 @@ def _preprocess_onnx(frame: np.ndarray) -> Tuple[np.ndarray, float, Tuple[int, i
     return blob, ratio, pad
 
 
-def _postprocess_onnx(
+def _box_area(box: Tuple[int, int, int, int]) -> float:
+    x1, y1, x2, y2 = box
+    return float(max(0, x2 - x1) * max(0, y2 - y1))
+
+
+def _intersection_area(b1: Tuple[int, int, int, int], b2: Tuple[int, int, int, int]) -> float:
+    ix1 = max(b1[0], b2[0])
+    iy1 = max(b1[1], b2[1])
+    ix2 = min(b1[2], b2[2])
+    iy2 = min(b1[3], b2[3])
+    return float(max(0, ix2 - ix1) * max(0, iy2 - iy1))
+
+
+def _filter_spoof_detections(
+    person_boxes: List[Tuple[int, int, int, int]],
+    person_scores: List[float],
+    screen_boxes: List[Tuple[int, int, int, int]],
+) -> Tuple[List[Tuple[int, int, int, int]], List[float], List[Tuple[Tuple[int, int, int, int], str]]]:
+    """
+    Applies anti-phone-photo spoof filtering shared by both ONNX and PyTorch engines:
+    1. Screen-exclusion (spoof_screen): person overlap with tv/laptop/cell phone >= 0.50
+       AND person_area <= 1.2 * screen_area.
+    2. Nested held-photo (spoof_nested): smaller person box has >= 0.85 of its area
+       inside a larger non-screen person box AND smaller_area <= 0.20 * larger_area.
+    Returns (valid_boxes, valid_scores, rejected_list[(box, reason_code)]).
+    """
+    areas = [_box_area(b) for b in person_boxes]
+    rejected_reasons: Dict[int, str] = {}
+
+    # Rule 1: Screen-exclusion check
+    for idx, p_box in enumerate(person_boxes):
+        p_area = areas[idx]
+        if p_area <= 0:
+            continue
+        for s_box in screen_boxes:
+            s_area = _box_area(s_box)
+            if s_area <= 0:
+                continue
+            overlap_ratio = _intersection_area(p_box, s_box) / p_area
+            if overlap_ratio >= 0.50 and p_area <= 1.2 * s_area:
+                rejected_reasons[idx] = "spoof_screen"
+                break
+
+    # Rule 2: Nested held-photo check against larger real person boxes
+    for idx, p_box in enumerate(person_boxes):
+        if idx in rejected_reasons:
+            continue
+        p_area = areas[idx]
+        if p_area <= 0:
+            continue
+        for other_idx, l_box in enumerate(person_boxes):
+            if other_idx == idx or rejected_reasons.get(other_idx) == "spoof_screen":
+                continue
+            l_area = areas[other_idx]
+            if l_area <= p_area:
+                continue
+            inside_ratio = _intersection_area(p_box, l_box) / p_area
+            if inside_ratio >= 0.85 and p_area <= 0.20 * l_area:
+                rejected_reasons[idx] = "spoof_nested"
+                break
+
+    valid_boxes: List[Tuple[int, int, int, int]] = []
+    valid_scores: List[float] = []
+    rejected: List[Tuple[Tuple[int, int, int, int], str]] = []
+
+    for idx, (box, score) in enumerate(zip(person_boxes, person_scores)):
+        reason = rejected_reasons.get(idx)
+        if reason:
+            rejected.append((box, reason))
+        else:
+            valid_boxes.append(box)
+            valid_scores.append(score)
+
+    return valid_boxes, valid_scores, rejected
+
+
+def _extract_onnx_detections(
     outputs: List[np.ndarray],
     orig_shape: Tuple[int, int],
     ratio: float,
     pad: Tuple[int, int],
-    conf_thresh: float = DEFAULT_CONF_THRESH,
+    person_conf_thresh: float = PERSON_CONF_THRESH,
+    screen_conf_thresh: float = SCREEN_CONF_THRESH,
     iou_thresh: float = DEFAULT_IOU_THRESH,
-) -> Tuple[List[Tuple[int, int, int, int]], List[float]]:
+) -> Tuple[List[Tuple[int, int, int, int]], List[float], List[Tuple[int, int, int, int]]]:
     """
-    Supports both:
-    - Raw YOLO export layout (1, 84, N) -> [cx, cy, w, h, class0..class79] with NMS
-    - End-to-end NMS-free layout (1, N, 6) -> [x1, y1, x2, y2, score, class_id]
-    Filters strictly for class_id == 0 (person) at conf >= 0.30 and maps boxes back
-    to original image coordinates.
+    Extracts person (class 0 at conf >= 0.35) and screen classes (tv=62, laptop=63,
+    cell phone=67 at conf >= 0.25) from either raw (1, 84, N) or NMS-free (1, N, 6) ONNX outputs.
     """
     orig_h, orig_w = orig_shape
     pad_left, pad_top = pad
@@ -211,27 +288,36 @@ def _postprocess_onnx(
     if pred.ndim == 3:
         pred = pred[0]
 
-    kept_boxes: List[Tuple[int, int, int, int]] = []
-    kept_scores: List[float] = []
+    person_boxes: List[Tuple[int, int, int, int]] = []
+    person_scores: List[float] = []
+    screen_boxes: List[Tuple[int, int, int, int]] = []
 
     if pred.ndim != 2 or pred.size == 0:
-        return kept_boxes, kept_scores
+        return person_boxes, person_scores, screen_boxes
 
     # Case 1: End-to-end NMS-free format (N, 6) -> [x1, y1, x2, y2, score, class_id]
     if pred.shape[1] == 6:
         for row in pred:
             score = float(row[4])
             cls_id = int(round(float(row[5])))
-            if cls_id != PERSON_CLASS_ID or score < conf_thresh:
+            if cls_id == PERSON_CLASS_ID and score >= person_conf_thresh:
+                is_person = True
+            elif cls_id in SCREEN_CLASS_IDS and score >= screen_conf_thresh:
+                is_person = False
+            else:
                 continue
+
             x1 = int(np.clip((float(row[0]) - pad_left) / ratio, 0, orig_w))
             y1 = int(np.clip((float(row[1]) - pad_top) / ratio, 0, orig_h))
             x2 = int(np.clip((float(row[2]) - pad_left) / ratio, 0, orig_w))
             y2 = int(np.clip((float(row[3]) - pad_top) / ratio, 0, orig_h))
             if x2 > x1 and y2 > y1:
-                kept_boxes.append((x1, y1, x2, y2))
-                kept_scores.append(score)
-        return kept_boxes, kept_scores
+                if is_person:
+                    person_boxes.append((x1, y1, x2, y2))
+                    person_scores.append(score)
+                else:
+                    screen_boxes.append((x1, y1, x2, y2))
+        return person_boxes, person_scores, screen_boxes
 
     # Case 2: Raw YOLO layout (84, 8400) -> transpose to (8400, 84)
     if pred.shape[0] in (84, 85) and pred.shape[1] not in (84, 85):
@@ -240,45 +326,69 @@ def _postprocess_onnx(
         pred = pred.T
 
     if pred.shape[1] < 5:
-        return kept_boxes, kept_scores
+        return person_boxes, person_scores, screen_boxes
 
     cls_scores = pred[:, 4:]
     best_cls = np.argmax(cls_scores, axis=1)
-    person_scores = cls_scores[:, PERSON_CLASS_ID]
-    mask = (best_cls == PERSON_CLASS_ID) & (person_scores >= conf_thresh)
+    best_scores = np.max(cls_scores, axis=1)
 
-    filtered = pred[mask]
-    scores = person_scores[mask]
-    if filtered.shape[0] == 0:
-        return kept_boxes, kept_scores
+    def _nms_class(cls_id: int, thresh: float) -> Tuple[List[Tuple[int, int, int, int]], List[float]]:
+        if cls_id >= cls_scores.shape[1]:
+            return [], []
+        mask = (best_cls == cls_id) & (best_scores >= thresh)
+        filtered = pred[mask]
+        scores = best_scores[mask]
+        if filtered.shape[0] == 0:
+            return [], []
 
-    # Convert [cx, cy, bw, bh] -> [x, y, bw, bh] for cv2.dnn.NMSBoxes
-    cx = filtered[:, 0]
-    cy = filtered[:, 1]
-    bw = filtered[:, 2]
-    bh = filtered[:, 3]
-    x1_arr = cx - bw / 2.0
-    y1_arr = cy - bh / 2.0
+        cx, cy, bw, bh = filtered[:, 0], filtered[:, 1], filtered[:, 2], filtered[:, 3]
+        nms_boxes = np.stack([cx - bw / 2.0, cy - bh / 2.0, bw, bh], axis=1).tolist()
+        nms_scores = scores.astype(float).tolist()
+        indices = cv2.dnn.NMSBoxes(nms_boxes, nms_scores, thresh, iou_thresh)
+        if len(indices) == 0:
+            return [], []
 
-    nms_boxes = np.stack([x1_arr, y1_arr, bw, bh], axis=1).tolist()
-    nms_scores = scores.astype(float).tolist()
+        out_boxes: List[Tuple[int, int, int, int]] = []
+        out_scores: List[float] = []
+        for idx in np.asarray(indices).reshape(-1).tolist():
+            bx, by, w_box, h_box = nms_boxes[idx]
+            x1 = int(np.clip((bx - pad_left) / ratio, 0, orig_w))
+            y1 = int(np.clip((by - pad_top) / ratio, 0, orig_h))
+            x2 = int(np.clip((bx + w_box - pad_left) / ratio, 0, orig_w))
+            y2 = int(np.clip((by + h_box - pad_top) / ratio, 0, orig_h))
+            if x2 > x1 and y2 > y1:
+                out_boxes.append((x1, y1, x2, y2))
+                out_scores.append(float(nms_scores[idx]))
+        return out_boxes, out_scores
 
-    indices = cv2.dnn.NMSBoxes(nms_boxes, nms_scores, conf_thresh, iou_thresh)
-    if len(indices) == 0:
-        return kept_boxes, kept_scores
+    person_boxes, person_scores = _nms_class(PERSON_CLASS_ID, person_conf_thresh)
+    for scr_cls in SCREEN_CLASS_IDS:
+        sb, _ = _nms_class(scr_cls, screen_conf_thresh)
+        screen_boxes.extend(sb)
 
-    flat_idx = np.asarray(indices).reshape(-1).tolist()
-    for idx in flat_idx:
-        bx, by, w_box, h_box = nms_boxes[idx]
-        x1 = int(np.clip((bx - pad_left) / ratio, 0, orig_w))
-        y1 = int(np.clip((by - pad_top) / ratio, 0, orig_h))
-        x2 = int(np.clip((bx + w_box - pad_left) / ratio, 0, orig_w))
-        y2 = int(np.clip((by + h_box - pad_top) / ratio, 0, orig_h))
-        if x2 > x1 and y2 > y1:
-            kept_boxes.append((x1, y1, x2, y2))
-            kept_scores.append(float(nms_scores[idx]))
+    return person_boxes, person_scores, screen_boxes
 
-    return kept_boxes, kept_scores
+
+def _postprocess_onnx(
+    outputs: List[np.ndarray],
+    orig_shape: Tuple[int, int],
+    ratio: float,
+    pad: Tuple[int, int],
+    conf_thresh: float = PERSON_CONF_THRESH,
+    iou_thresh: float = DEFAULT_IOU_THRESH,
+) -> Tuple[List[Tuple[int, int, int, int]], List[float]]:
+    """Backwards-compatible wrapper returning filtered person boxes & scores."""
+    person_boxes, person_scores, screen_boxes = _extract_onnx_detections(
+        outputs,
+        orig_shape,
+        ratio,
+        pad,
+        person_conf_thresh=conf_thresh,
+        screen_conf_thresh=SCREEN_CONF_THRESH,
+        iou_thresh=iou_thresh,
+    )
+    valid_boxes, valid_scores, _ = _filter_spoof_detections(person_boxes, person_scores, screen_boxes)
+    return valid_boxes, valid_scores
 
 
 def _annotate_and_encode(
@@ -286,12 +396,31 @@ def _annotate_and_encode(
     boxes: List[Tuple[int, int, int, int]],
     scores: List[float],
     engine_label: str,
+    rejected: Optional[List[Tuple[Tuple[int, int, int, int], str]]] = None,
 ) -> Dict:
-    """Draws green bounding boxes + headcount badge and encodes as base64 JPEG."""
+    """
+    Draws valid real people in green ('Person'), rejected spoofs in red
+    ('Ignored: Screen' or 'Ignored: Photo'), and headcount banner onto JPEG base64.
+    """
     annotated = frame.copy()
+    rejected = rejected or []
+
+    # Draw rejected spoofs first (red) so real green boxes stay clearly visible
+    for (x1, y1, x2, y2), reason in rejected:
+        cv2.rectangle(annotated, (x1, y1), (x2, y2), (0, 0, 239), 2)
+        tag = "Ignored: Screen" if reason == "spoof_screen" else "Ignored: Photo"
+        (tw, th), _ = cv2.getTextSize(tag, cv2.FONT_HERSHEY_SIMPLEX, 0.5, 1)
+        ty = max(y1 - 6, th + 6)
+        cv2.rectangle(annotated, (x1, ty - th - 4), (x1 + tw + 6, ty + 2), (0, 0, 239), -1)
+        cv2.putText(
+            annotated, tag, (x1 + 3, ty - 2),
+            cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1, cv2.LINE_AA,
+        )
+
+    # Draw valid real people (green)
     for (x1, y1, x2, y2), score in zip(boxes, scores):
         cv2.rectangle(annotated, (x1, y1), (x2, y2), (34, 197, 94), 2)
-        tag = f"person {score:.2f}"
+        tag = f"Person {score:.2f}"
         (tw, th), _ = cv2.getTextSize(tag, cv2.FONT_HERSHEY_SIMPLEX, 0.5, 1)
         ty = max(y1 - 6, th + 6)
         cv2.rectangle(annotated, (x1, ty - th - 4), (x1 + tw + 6, ty + 2), (34, 197, 94), -1)
@@ -301,25 +430,28 @@ def _annotate_and_encode(
         )
 
     headcount = len(boxes)
+    ignored_spoofs = len(rejected)
     avg_confidence = round(float(sum(scores) / headcount), 4) if headcount > 0 else 0.0
 
-    banner = f"AI Headcount: {headcount}"
+    banner = f"AI Headcount: {headcount}" + (f" | Ignored: {ignored_spoofs}" if ignored_spoofs > 0 else "")
     font = cv2.FONT_HERSHEY_SIMPLEX
-    (btw, bth), _ = cv2.getTextSize(banner, font, 0.75, 2)
+    (btw, bth), _ = cv2.getTextSize(banner, font, 0.72, 2)
     cv2.rectangle(annotated, (12, 12), (24 + btw, 28 + bth), (15, 23, 42), -1)
-    cv2.putText(annotated, banner, (18, 20 + bth), font, 0.75, (34, 197, 94), 2, cv2.LINE_AA)
+    cv2.putText(annotated, banner, (18, 20 + bth), font, 0.72, (34, 197, 94), 2, cv2.LINE_AA)
 
     ok, encoded_buf = cv2.imencode(".jpg", annotated, [int(cv2.IMWRITE_JPEG_QUALITY), 88])
     if not ok:
         raise ValueError("Failed to encode annotated frame as JPEG.")
 
     b64_str = base64.b64encode(encoded_buf.tobytes()).decode("ascii")
+    spoof_msg = f", ignored {ignored_spoofs} spoof(s)" if ignored_spoofs > 0 else ""
     return {
         "headcount": headcount,
+        "ignored_spoofs": ignored_spoofs,
         "annotated_image_base64": f"data:image/jpeg;base64,{b64_str}",
         "avg_confidence": avg_confidence,
         "confidence": avg_confidence,
-        "notes": f"YOLO ({engine_label}) detected {headcount} person(s) with conf >= 0.30.",
+        "notes": f"YOLO ({engine_label}) detected {headcount} person(s){spoof_msg} (ignored_spoofs={ignored_spoofs}) with conf >= {PERSON_CONF_THRESH:.2f}.",
     }
 
 
@@ -334,34 +466,56 @@ def _decode_frame(image_bytes: bytes) -> np.ndarray:
 
 
 def count_people_with_onnx(image_bytes: bytes) -> Dict:
-    """Runs YOLO26 inference strictly via onnxruntime (no ultralytics/PyTorch)."""
+    """Runs YOLO26 inference strictly via onnxruntime with anti-spoof filtering."""
     frame = _decode_frame(image_bytes)
     session = _init_ort_session()
     input_name = session.get_inputs()[0].name
     blob, ratio, pad = _preprocess_onnx(frame)
     outputs = session.run(None, {input_name: blob})
-    boxes, scores = _postprocess_onnx(outputs, frame.shape[:2], ratio, pad)
-    return _annotate_and_encode(frame, boxes, scores, f"{Path(ONNX_MODEL_PATH).name} / onnxruntime")
+    person_boxes, person_scores, screen_boxes = _extract_onnx_detections(
+        outputs, frame.shape[:2], ratio, pad
+    )
+    valid_boxes, valid_scores, rejected = _filter_spoof_detections(
+        person_boxes, person_scores, screen_boxes
+    )
+    return _annotate_and_encode(
+        frame, valid_boxes, valid_scores, f"{Path(ONNX_MODEL_PATH).name} / onnxruntime", rejected=rejected
+    )
 
 
 def count_people_with_pt(image_bytes: bytes) -> Dict:
-    """Runs YOLO26 inference via local ultralytics PyTorch model."""
+    """Runs YOLO26 inference via local ultralytics PyTorch model with anti-spoof filtering."""
     frame = _decode_frame(image_bytes)
     model = _init_pt_model()
-    results = model.predict(frame, classes=[PERSON_CLASS_ID], conf=DEFAULT_CONF_THRESH, verbose=False)
+    target_classes = [PERSON_CLASS_ID, *SCREEN_CLASS_IDS]
+    results = model.predict(frame, classes=target_classes, conf=SCREEN_CONF_THRESH, verbose=False)
     result = results[0]
     boxes_obj = result.boxes
 
-    boxes: List[Tuple[int, int, int, int]] = []
-    scores: List[float] = []
+    person_boxes: List[Tuple[int, int, int, int]] = []
+    person_scores: List[float] = []
+    screen_boxes: List[Tuple[int, int, int, int]] = []
+
     if boxes_obj is not None and len(boxes_obj) > 0:
         xyxy = boxes_obj.xyxy.cpu().numpy()
         confs = boxes_obj.conf.cpu().numpy()
-        for row, sc in zip(xyxy, confs):
-            boxes.append((int(row[0]), int(row[1]), int(row[2]), int(row[3])))
-            scores.append(float(sc))
+        clss = boxes_obj.cls.cpu().numpy()
+        for row, sc, cid in zip(xyxy, confs, clss):
+            cls_id = int(round(float(cid)))
+            score = float(sc)
+            box = (int(row[0]), int(row[1]), int(row[2]), int(row[3]))
+            if cls_id == PERSON_CLASS_ID and score >= PERSON_CONF_THRESH:
+                person_boxes.append(box)
+                person_scores.append(score)
+            elif cls_id in SCREEN_CLASS_IDS and score >= SCREEN_CONF_THRESH:
+                screen_boxes.append(box)
 
-    return _annotate_and_encode(frame, boxes, scores, f"{Path(PT_MODEL_PATH).name} / ultralytics")
+    valid_boxes, valid_scores, rejected = _filter_spoof_detections(
+        person_boxes, person_scores, screen_boxes
+    )
+    return _annotate_and_encode(
+        frame, valid_boxes, valid_scores, f"{Path(PT_MODEL_PATH).name} / ultralytics", rejected=rejected
+    )
 
 
 def count_people_in_image(image_bytes: bytes) -> Dict:
