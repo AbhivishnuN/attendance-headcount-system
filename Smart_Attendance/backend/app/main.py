@@ -1,7 +1,7 @@
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from sqlalchemy import inspect, text
+from sqlalchemy import func, inspect, text
 from app.database.session import Base, engine, SessionLocal
 import app.models  # Ensures all models are registered
 from app.models import User, Teacher, Student, Class, Subject, RoleEnum
@@ -152,9 +152,106 @@ def bootstrap_master_data_if_empty():
                 is_active=True,
             ))
 
+        db.flush()
+        seed_demo_rfid_students(db, commit=False)
         db.commit()
     except Exception as exc:
         db.rollback()
         print(f"Bootstrap notice: {exc}")
     finally:
         db.close()
+
+
+def seed_demo_rfid_students(db, commit: bool = True):
+    """
+    Idempotently ensures the two hardware RFID demo cards (144B69E7, 109DFB5C)
+    are mapped to CSE A students ('AbhiVishnu N' and 'B G chandrashekar')
+    without creating duplicate rows on repeated restarts.
+    """
+    cse_a = db.query(Class).filter(Class.name == "CSE A").first()
+    if not cse_a:
+        cse_a = Class(name="CSE A", department="CSE", semester=3, section="A", is_active=True)
+        db.add(cse_a)
+        db.flush()
+
+    demo_cards = [
+        {
+            "name": "AbhiVishnu N",
+            "legacy_names": ("Mr. ABHIVISHNU N", "AbhiVishnu N", "Vishnu"),
+            "rfid_uid": "144B69E7",
+            "roll_no": "CSEA-08",
+            "username": "csea_08",
+            "card_placeholder": "UNMAPPED-CSEA-08",
+        },
+        {
+            "name": "B G chandrashekar",
+            "legacy_names": ("Mr. B G CHANDRASHEKAR", "B G chandrashekar", "Chandru"),
+            "rfid_uid": "109DFB5C",
+            "roll_no": "CSEA-05",
+            "username": "csea_05",
+            "card_placeholder": "UNMAPPED-CSEA-05",
+        },
+    ]
+
+    default_pw_hash = hash_password("student")
+    for entry in demo_cards:
+        clean_uid = "".join(entry["rfid_uid"].split()).upper()
+
+        student = (
+            db.query(Student)
+            .filter(
+                Student.rfid_uid.isnot(None),
+                func.upper(func.replace(Student.rfid_uid, " ", "")) == clean_uid,
+            )
+            .first()
+        )
+        if not student:
+            student = db.query(Student).filter(Student.roll_no == entry["roll_no"]).first()
+        if not student:
+            student = db.query(Student).filter(Student.name.in_(entry["legacy_names"])).first()
+
+        if student:
+            student.name = entry["name"]
+            student.rfid_uid = clean_uid
+            student.is_active = True
+            if student.class_id is None and cse_a:
+                student.class_id = cse_a.id
+            continue
+
+        user = db.query(User).filter(User.username == entry["username"]).first()
+        if not user:
+            user = User(
+                username=entry["username"],
+                email=f"{entry['username']}@vvce.ac.in",
+                hashed_password=default_pw_hash,
+                role=RoleEnum.STUDENT,
+                is_active=True,
+            )
+            db.add(user)
+            db.flush()
+
+        existing_by_user = db.query(Student).filter(Student.user_id == user.id).first()
+        if existing_by_user:
+            existing_by_user.name = entry["name"]
+            existing_by_user.rfid_uid = clean_uid
+            existing_by_user.is_active = True
+            if existing_by_user.class_id is None and cse_a:
+                existing_by_user.class_id = cse_a.id
+            continue
+
+        db.add(Student(
+            user_id=user.id,
+            roll_no=entry["roll_no"],
+            student_id=entry["card_placeholder"],
+            usn=None,
+            rfid_uid=clean_uid,
+            name=entry["name"],
+            department="CSE",
+            semester=3,
+            section="A",
+            class_id=cse_a.id if cse_a else None,
+            is_active=True,
+        ))
+
+    if commit:
+        db.commit()

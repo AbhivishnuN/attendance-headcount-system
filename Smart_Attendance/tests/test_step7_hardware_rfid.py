@@ -13,7 +13,7 @@ if backend_dir not in sys.path:
     sys.path.insert(0, backend_dir)
 
 from app.database.session import Base, get_db
-from app.main import app
+from app.main import app, seed_demo_rfid_students
 from app.models import (
     AttendanceRecord,
     AttendanceSession,
@@ -78,8 +78,8 @@ def setup_database():
     db.flush()
 
     u_stu = User(
-        username="vvce25cse0101",
-        email="vvce25cse0101@vvce.ac.in",
+        username="csea_08",
+        email="csea_08@vvce.ac.in",
         hashed_password=hash_password("student"),
         role=RoleEnum.STUDENT,
         is_active=True,
@@ -87,12 +87,13 @@ def setup_database():
     db.add(u_stu)
     db.flush()
 
+    # Pre-existing CSE A student without RFID UID yet (matches real DB state)
     student = Student(
         user_id=u_stu.id,
-        roll_no="vvce25cse0101",
-        student_id="STU-RFID-101",
-        usn="4VV25CS101",
-        rfid_uid="144B69E7",
+        roll_no="CSEA-08",
+        student_id="UNMAPPED-CSEA-08",
+        usn="4VV25CS008",
+        rfid_uid=None,
         name="Mr. ABHIVISHNU N",
         department="CSE",
         semester=3,
@@ -101,6 +102,10 @@ def setup_database():
     )
     db.add(student)
     db.commit()
+
+    # Run startup seed twice to verify idempotency and zero duplicates
+    seed_demo_rfid_students(db)
+    seed_demo_rfid_students(db)
     db.close()
 
     yield
@@ -158,37 +163,47 @@ def test_teacher_gated_hardware_rfid_flow_and_all_attendance():
     assert unk.status_code == 200
     assert unk.json() == {"status": "UNKNOWN", "student_name": "", "message": "Unknown Card"}
 
-    # 4. Valid registered RFID UID (lowercase + spaces) marks PRESENT and updates dashboard & live table
-    ok = client.post("/api/hardware/rfid-scan", json={"rfid_uid": " 14 4b 69 e7 "})
-    assert ok.status_code == 200
-    assert ok.json() == {
+    # 4. Valid registered RFID UIDs (144B69E7 -> AbhiVishnu N, 109DFB5C -> B G chandrashekar)
+    ok_vishnu = client.post("/api/hardware/rfid-scan", json={"rfid_uid": " 14 4b 69 e7 "})
+    assert ok_vishnu.status_code == 200
+    assert ok_vishnu.json() == {
         "status": "OK",
-        "student_name": "Mr. ABHIVISHNU N",
+        "student_name": "AbhiVishnu N",
         "message": "Present",
     }
 
-    # 5. Re-scanning same card returns DUPLICATE
+    ok_chandru = client.post("/api/hardware/rfid-scan", json={"rfid_uid": "109DFB5C"})
+    assert ok_chandru.status_code == 200
+    assert ok_chandru.json() == {
+        "status": "OK",
+        "student_name": "B G chandrashekar",
+        "message": "Present",
+    }
+
+    # 5. Re-scanning same cards returns DUPLICATE
     dup = client.post("/api/hardware/rfid-scan", json={"rfid_uid": "144B69E7"})
     assert dup.status_code == 200
     assert dup.json() == {
         "status": "DUPLICATE",
-        "student_name": "Mr. ABHIVISHNU N",
+        "student_name": "AbhiVishnu N",
         "message": "Already Scanned",
     }
 
     # Dashboard scanned_id_count & session attendance & all-attendance include complete fields
     dash = client.get("/api/dashboard/summary", headers=headers)
     assert dash.status_code == 200
-    assert dash.json()["scanned_id_count"] == 1
+    assert dash.json()["scanned_id_count"] == 2
 
     sess_att = client.get(f"/sessions/{sid}/attendance", headers=headers)
     assert sess_att.status_code == 200
-    rec = sess_att.json()["records"][0]
-    assert rec["name"] == "Mr. ABHIVISHNU N"
-    assert rec["usn"] == "4VV25CS101"
-    assert rec["rfid_uid"] == "144B69E7"
-    assert rec["subject_name"] == "Embedded IoT Laboratory"
-    assert rec["method_label"] == "RFID"
+    records_by_uid = {r["rfid_uid"]: r for r in sess_att.json()["records"]}
+    assert set(records_by_uid.keys()) == {"144B69E7", "109DFB5C"}
+    assert records_by_uid["144B69E7"]["name"] == "AbhiVishnu N"
+    assert records_by_uid["144B69E7"]["usn"] == "4VV25CS008"
+    assert records_by_uid["144B69E7"]["subject_name"] == "Embedded IoT Laboratory"
+    assert records_by_uid["144B69E7"]["method_label"] == "RFID"
+    assert records_by_uid["109DFB5C"]["name"] == "B G chandrashekar"
+    assert records_by_uid["109DFB5C"]["method_label"] == "RFID"
 
     all_att = client.get("/attendance/all?search=144B69E7", headers=headers)
     assert all_att.status_code == 200
@@ -205,4 +220,4 @@ def test_teacher_gated_hardware_rfid_flow_and_all_attendance():
 
     hist = client.get("/attendance/all", headers=headers)
     assert hist.status_code == 200
-    assert hist.json()["total_records"] == 1
+    assert hist.json()["total_records"] == 2
